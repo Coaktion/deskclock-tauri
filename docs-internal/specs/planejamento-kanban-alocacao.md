@@ -1,0 +1,117 @@
+# Planejamento: Kanban e Alocação
+
+> Pedido do usuário em 2026-11-27: "uma visão melhor da minha alocação" — a semana em kanban e uma
+> visão simples do que estava e do que está planejado nos meses em volta. Este documento é o
+> contrato da feature; o andamento fica no fim.
+
+## O que é
+
+O Planejamento ganha um alternador **Lista | Kanban | Alocação** no header. A Lista é a tela de
+hoje, sem mudança. As outras duas são novas:
+
+- **Kanban** — a semana navegada em colunas, uma por dia.
+- **Alocação** — o mês navegado numa grade de dias, mostrando o que está planejado em cada um.
+
+## Decisões do usuário (2026-11-27)
+
+1. **Alocação não mede horas.** Ela responde "o que está planejado em cada dia". A planejada não
+   tem estimativa de duração e não vai ganhar uma por causa disto.
+2. **O passado mostra só o planejado**, não o registrado. O que foi concluído aparece riscado.
+3. **Colunas do Kanban são dias da semana**, não status. Arrastar muda a data só da tarefa de
+   **data única**; recorrente e período não arrastam (mudar o dia de uma recorrente mexeria em todas
+   as semanas) e dizem por quê no `title`.
+4. **A Alocação é uma aba do Planejamento**, não página nova.
+5. **Recorrentes na Alocação: variante A.** A célula do dia lista só data única e período; as
+   recorrentes viram um contador ("↻ 2 recorrentes") que abre a lista do dia num popover. A variante
+   B (todas listadas, recorrentes esmaecidas) foi descartada: na semana com duas faixas de período
+   ela escondia justamente as tarefas pontuais atrás do "+N mais".
+6. **No Kanban e na Alocação o formulário da esquerda some.** Com ele aberto cada coluna de dia
+   ficava com ~127 px (e ~85 com o fim de semana ligado). Criar tarefa nessas visões abre um
+   **modal** — botão **Nova tarefa** no header, e **Planejar** no pé de cada coluna do Kanban, que
+   abre o modal com a data daquele dia.
+
+## Desenho
+
+O desenho é a especificação (ver memória do projeto). Os três quadros estão versionados ao lado
+deste arquivo, em `planejamento-kanban-alocacao/` — são arquivos do canvas de design (`.dc.html`),
+legíveis como HTML de referência: `kanban.dc.html`, `nova-tarefa-modal.dc.html` e
+`alocacao.dc.html`. Os dados neles são fictícios.
+
+### Header (as três visões)
+
+`Planejamento` · alternador `SegmentedControl` (Lista | Kanban | Alocação) · à direita: ← período →,
+pílula "Semana atual" / "Mês atual", contador de concluídas (Lista e Kanban) e, no Kanban e na
+Alocação, o botão primário **Nova tarefa**. A escolha da visão é persistida (`planningView`), como
+`planningFormCollapsed`.
+
+### Kanban
+
+- Uma coluna por dia visível (`showWeekend`, `weekStartsOn`), `SectionCard`-like: cabeçalho com dia,
+  data em mono e contador; hoje em `accent-text`.
+- Card: concluir · nome (até 2 linhas) · ponto de execução · ▶ ; segunda linha: ponto e nome do
+  projeto, ícone ↻ (recorrente) ou de período, horário em mono quando há `startTime`.
+- Estados: em execução (`accent/7` + borda acento + ponto), concluída (riscada, sem ▶), arrastando
+  (sombra `--shadow-overlay`, coluna de destino com borda acento e fundo `accent/6`, linha de 2 px
+  marcando onde cai, espaço tracejado na origem).
+- Menu ⋯ e clique direito: os mesmos da linha da Lista (Editar, Duplicar, Copiar link, Excluir).
+- Pé da coluna: **Planejar** (ghost) → modal com a data do dia.
+
+### Modal de nova tarefa
+
+Casca `Modal` `md` (460 px), título "Nova tarefa planejada", rodapé Cancelar/Adicionar. O corpo é o
+**mesmo** `PlannedTaskForm` da coluna da Lista — não uma cópia —, com a data inicial vinda de quem
+abriu. O véu cobre a janela inteira, como todo `Modal`; um véu só sobre o quadro seria uma segunda
+forma de modal.
+
+### Alocação (variante A)
+
+- Grade de semanas × dias úteis (sete com `showWeekend`), começando na semana que contém o dia 1 e
+  terminando na que contém o último dia. Dias de fora do mês esmaecidos.
+- **Faixa de resumo** acima da grade: por projeto, quantos dias do mês têm ao menos uma planejada
+  dele (recorrentes incluídas), ordenado do maior para o menor.
+- **Período** vira faixa contínua atravessando os dias da semana, com a cor do projeto a 24%;
+  sobrepostas empilham em lanes; faixa que continua de/para outra semana perde o raio daquele lado.
+- **Data única**: uma linha por tarefa (ponto + nome), riscada se concluída naquele dia e o dia já
+  passou. O que não cabe vira "+N mais".
+- **Recorrentes**: link "↻ N recorrente(s)" que abre popover com a lista (nome + projeto). Uma
+  recorrente **só aparece a partir do `createdAt`** — sem isso ela preencheria os meses anteriores à
+  sua existência. A regra vale só aqui; a Lista e o Kanban continuam como hoje.
+- Clicar no número do dia vai para a **Lista** na semana daquele dia, com o filtro no dia.
+
+## Limites aceitos
+
+- Planejada excluída some também do passado — o app não guarda histórico do plano.
+- Recorrente não tem fim, então ocupa todos os meses futuros.
+- Mover uma ocorrência de recorrente/período para outro dia não existe (não há instância por dia).
+
+## API e MCP
+
+A leitura já tem paridade: `GET /planned-tasks?from=&to=` (`list_planned_tasks`) devolve as
+planejadas que podem ocorrer no intervalo, e a expansão por dia é a mesma regra de domínio que a tela
+usa. O arraste do Kanban é `update_planned_task` com `scheduleDate`. Nenhum `op` novo é necessário;
+se a expansão por dia virar pedido de quem consome a API, ela entra como campo do DTO, não como rota.
+
+## Arquitetura
+
+- `domain/utils/plannedOccurrence.ts` — `occursOn(task, dateISO)` (o `isTaskOnDate` que hoje mora
+  no `WeekPlanningView`) e `occurrencesByDay(tasks, startISO, endISO, opts)`; a opção
+  `respectCreatedAt` liga a regra das recorrentes da Alocação.
+- Presentation: o `WeekPlanningView` vira a casca com o alternador; Lista, Kanban e Alocação são
+  componentes irmãos. Nenhum deles instancia `infra/`.
+- Testes: Vitest só na lógica (domínio e hooks). Verificação visual em `pnpm tauri dev`, 2 modos ×
+  4 acentos.
+
+## Fases
+
+| Fase | Entrega |
+|---|---|
+| 1 | `plannedOccurrence.ts` + testes; `WeekPlanningView` passa a usá-lo |
+| 2 | Alternador persistido + `NewPlannedTaskModal` (formulário some fora da Lista) |
+| 3 | Kanban, com arraste de data única |
+| 4 | Alocação (variante A) |
+| 5 | Docs de tela (`telas/planejamento.md`), manual do usuário se couber, verificação visual |
+
+## Andamento
+
+- 2026-11-27 — desenho aprovado e decisões registradas. Branch `feat/planejamento-kanban-alocacao`
+  (de `develop`). **Próximo passo:** Fase 1.

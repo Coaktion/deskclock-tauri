@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Planejamento — Kanban da semana</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.app{--canvas:oklch(0.13 0.028 262);--surface:oklch(0.185 0.031 264);--raised:oklch(0.21 0.034 265);--bs:oklch(0.26 0.033 257);--border:oklch(0.3 0.033 257);--fg:oklch(0.97 0.003 264);--fg2:oklch(0.75 0.02 261);--fgm:oklch(0.6 0.02 264);--accent:oklch(0.62 0.19 var(--h));--accent-text:oklch(0.72 0.15 var(--h));--paused:oklch(0.75 0.15 70);--p1:oklch(0.62 0.158 253.9);--p2:oklch(0.5 0.169 36.3);--p3:oklch(0.636 0.17 133.1);--p4:oklch(0.672 0.17 340.7);--p7:oklch(0.66 0.142 66);--shadow:0 18px 44px -12px oklch(0 0 0 / 0.85)}
+.app[data-mode="claro"]{--canvas:oklch(0.985 0.002 248);--surface:#ffffff;--raised:oklch(0.967 0.003 265);--bs:oklch(0.93 0.005 264);--border:oklch(0.9 0.006 264);--fg:oklch(0.21 0.034 265);--fg2:oklch(0.446 0.03 257);--fgm:oklch(0.551 0.018 264);--accent:oklch(0.55 0.2 var(--h));--accent-text:oklch(0.5 0.19 var(--h));--shadow:0 18px 44px -12px oklch(0.55 0.02 264 / 0.28)}
+.app{width:1100px;height:700px;display:flex;background:var(--canvas);color:var(--fg);font-family:"Source Sans 3",system-ui,sans-serif;font-size:12.25px;line-height:1.35;overflow:hidden}
+.app *{box-sizing:border-box}
+.mono{font-family:"Source Code Pro",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.side{width:68px;flex:none;background:var(--surface);border-right:1px solid var(--bs);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px}
+.nav{all:unset;cursor:pointer;width:56px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:8px;color:var(--fgm);font-size:9px;font-weight:500;line-height:1}
+.nav.on{color:var(--accent-text);background:color-mix(in oklch,var(--accent) 12%,transparent)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.hdr{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--bs)}
+.title{font-size:20px;font-weight:600;flex:none}
+.seg{display:inline-flex;padding:2px;gap:2px;background:var(--raised);border:1px solid var(--bs);border-radius:8px;margin-left:8px}
+.seg button{all:unset;cursor:pointer;padding:4px 10px;border-radius:6px;font-weight:500;color:var(--fg2)}
+.seg button.on{background:var(--surface);color:var(--fg);box-shadow:0 0 0 1px var(--border)}
+.navgrp{margin-left:auto;display:flex;align-items:center;gap:6px}
+.ib{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--fgm)}
+.range{font-weight:500}
+.pill{all:unset;cursor:pointer;padding:4px 10px;border-radius:999px;font-weight:500;border:1px solid var(--border);color:var(--fg2)}
+.pill.on{background:color-mix(in oklch,var(--accent) 15%,transparent);border-color:color-mix(in oklch,var(--accent) 40%,transparent);color:var(--accent-text)}
+.badge{font-size:10px;font-weight:500;line-height:1.4;padding:2px 6px;border-radius:999px;border:1px solid var(--border);color:var(--fg2);background:var(--raised)}
+.rail{width:52px;flex:none;border-left:1px solid var(--bs);background:var(--surface);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:10px}
+.rail span{width:28px;height:28px;border-radius:8px;background:var(--raised);border:1px solid var(--bs)}
+.body{flex:1;min-height:0;display:flex}
+.strip{all:unset;cursor:pointer;width:36px;flex:none;border-right:1px solid var(--bs);display:flex;flex-direction:column;align-items:center;padding-top:14px;gap:12px;color:var(--fgm)}
+.strip .lbl{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.board{flex:1;min-width:0;padding:20px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.col{display:flex;flex-direction:column;min-height:0;border:1px solid var(--bs);border-radius:12px;overflow:hidden}
+.colh{display:flex;align-items:center;gap:6px;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--bs)}
+.colh .d{font-weight:600}
+.colh .dt{font-size:11px;color:var(--fgm)}
+.col.today .colh .d,.col.today .colh .dt{color:var(--accent-text)}
+.cnt{margin-left:auto;font-size:10px;padding:2px 6px;border-radius:999px;background:var(--bs);color:var(--fg2)}
+.cards{flex:1;padding:8px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.col.drop{border-color:var(--accent)}
+.col.drop .cards{background:color-mix(in oklch,var(--accent) 6%,transparent)}
+.card{position:relative;background:var(--surface);border:1px solid var(--bs);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:4px;cursor:grab}
+.card.fixed{cursor:default}
+.card.running{background:color-mix(in oklch,var(--accent) 7%,var(--surface));border-color:color-mix(in oklch,var(--accent) 35%,transparent)}
+.card.ghost{border:1px dashed var(--border);background:transparent;min-height:50px;justify-content:center;align-items:center;color:var(--fgm);font-size:10.5px;cursor:default}
+.card.drag{transform:rotate(-1.5deg);box-shadow:var(--shadow);border-color:var(--accent);background:var(--raised)}
+.dropline{height:2px;border-radius:2px;background:var(--accent);margin:0 2px}
+.r1{display:flex;align-items:flex-start;gap:8px}
+.circ{all:unset;cursor:pointer;width:14px;height:14px;flex:none;border-radius:999px;border:1.5px solid var(--border);margin-top:1px;display:grid;place-items:center;color:transparent}
+.done .circ{background:var(--accent);border-color:var(--accent);color:#fff}
+.nm{flex:1;min-width:0;font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.done .nm{text-decoration:line-through;color:var(--fgm);font-weight:400}
+.play{all:unset;cursor:pointer;color:var(--accent-text);display:grid;place-items:center;width:20px;height:20px;border-radius:6px;flex:none}
+.playslot{width:20px;height:20px;flex:none}
+.r2{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--fgm);padding-left:22px;min-width:0}
+.dot{width:6px;height:6px;border-radius:999px;flex:none}
+.prj{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mk{margin-left:auto;display:flex;gap:4px;align-items:center;flex:none;font-size:11px}
+.run{width:6px;height:6px;border-radius:999px;background:var(--accent);box-shadow:0 0 0 3px color-mix(in oklch,var(--accent) 25%,transparent);flex:none;margin-top:5px}
+.add{all:unset;cursor:pointer;padding:6px 8px;border-radius:8px;color:var(--fgm);display:flex;gap:6px;align-items:center;font-weight:500}
+.newbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;background:var(--accent);color:#fff;font-weight:500;margin-left:6px}
+</style>
+</helmet>
+<div class="app" data-mode="{{mode}}" style="--h: {{hue}}">
+  <nav class="side" aria-label="Navegação">
+    <button class="nav" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Tarefas</button>
+    <button class="nav on" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Planejar</button>
+    <button class="nav" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Lançar</button>
+    <button class="nav" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Histórico</button>
+    <button class="nav" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>Dados</button>
+    <button class="nav" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Ajustes</button>
+  </nav>
+  <main class="main">
+    <header class="hdr">
+      <span class="title">Planejamento</span>
+      <div class="seg" role="group" aria-label="Visão">
+        <button type="button">Lista</button>
+        <button type="button" class="on">Kanban</button>
+        <button type="button">Alocação</button>
+      </div>
+      <div class="navgrp">
+        <button class="ib" type="button" aria-label="Semana anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <span class="range mono">23/11 — 27/11/2026</span>
+        <button class="ib" type="button" aria-label="Próxima semana"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button class="pill on" type="button">Semana atual</button>
+        <span class="badge mono">{{doneCount}}/{{totalCount}} concluídas</span>
+        <button class="newbtn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Nova tarefa</button>
+      </div>
+    </header>
+    <div class="body">
+      <div class="board">
+        <sc-for list="{{days}}" as="day" hint-placeholder-count="5">
+          <section class="{{day.cls}}" aria-label="{{day.label}} {{day.date}}">
+            <div class="colh">
+              <span class="d">{{day.label}}</span>
+              <span class="dt mono">{{day.date}}</span>
+              <span class="cnt mono">{{day.count}}</span>
+            </div>
+            <div class="cards">
+              <sc-for list="{{day.cards}}" as="c" hint-placeholder-count="4">
+                <sc-if value="{{c.isDropLine}}" hint-placeholder-val="{{ false }}">
+                  <div class="dropline"></div>
+                </sc-if>
+                <sc-if value="{{c.isGhost}}" hint-placeholder-val="{{ false }}">
+                  <div class="card ghost">Movendo para sexta…</div>
+                </sc-if>
+                <sc-if value="{{c.isCard}}" hint-placeholder-val="{{ true }}">
+                  <div class="{{c.cls}}" title="{{c.hint}}">
+                    <div class="r1">
+                      <button class="circ" type="button" aria-label="Concluir"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+                      <span class="nm">{{c.name}}</span>
+                      <sc-if value="{{c.running}}" hint-placeholder-val="{{ false }}"><span class="run" title="Em execução"></span></sc-if>
+                      <sc-if value="{{c.canPlay}}" hint-placeholder-val="{{ true }}">
+                        <button class="play" type="button" aria-label="Iniciar"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg></button>
+                      </sc-if>
+                      <sc-if value="{{c.noPlay}}" hint-placeholder-val="{{ false }}"><span class="playslot"></span></sc-if>
+                    </div>
+                    <div class="r2">
+                      <span class="dot" style="background: {{c.color}}"></span>
+                      <span class="prj">{{c.project}}</span>
+                      <span class="mk">
+                        <sc-if value="{{c.isRec}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Recorrente"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></sc-if>
+                        <sc-if value="{{c.isPeriod}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Período"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h8"/></svg></sc-if>
+                        <span class="mono">{{c.time}}</span>
+                      </span>
+                    </div>
+                  </div>
+                </sc-if>
+              </sc-for>
+              <button class="add" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Planejar</button>
+            </div>
+          </section>
+        </sc-for>
+      </div>
+    </div>
+  </main>
+  <aside class="rail" aria-label="Integrações"><span></span><span></span><span></span><span></span></aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"acento":{"editor":"enum","options":["azul","verde","roxo","ambar"],"default":"azul"},"$preview":{"width":1100,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const HUES = { azul: 258, verde: 155, roxo: 300, ambar: 45 };
+    const P = {
+      portal: ['Portal interno', 'var(--p1)'],
+      app: ['App mobile', 'var(--p4)'],
+      infra: ['Infra', 'var(--p3)'],
+      com: ['Comercial', 'var(--p7)'],
+      int: ['Interno', 'var(--p2)']
+    };
+    const card = (name, p, opts) => {
+      const o = opts || {};
+      const kind = o.kind || 'date';
+      const cls = ['card'];
+      if (o.done) cls.push('done');
+      if (o.running) cls.push('running');
+      if (o.drag) cls.push('drag');
+      if (kind !== 'date') cls.push('fixed');
+      const hint = kind === 'rec' ? 'Recorrente: para mudar os dias, edite a tarefa'
+        : kind === 'period' ? 'Período: para mudar as datas, edite a tarefa'
+        : 'Arraste para outro dia';
+      return {
+        isCard: true, name, project: P[p][0], color: P[p][1], cls: cls.join(' '), hint,
+        done: !!o.done, running: !!o.running, canPlay: !o.done, noPlay: !!o.done,
+        isRec: kind === 'rec', isPeriod: kind === 'period', time: o.time || ''
+      };
+    };
+    const days = [
+      { label: 'Seg', date: '23/11', cards: [
+        card('Daily', 'int', { kind: 'rec', time: '09:30', done: true }),
+        card('Migração do banco', 'infra', { kind: 'period', done: true }),
+        card('Reunião de kickoff', 'com', { time: '14:00', done: true }),
+        card('Especificar tela de login', 'portal', { done: true })
+      ] },
+      { label: 'Ter', date: '24/11', cards: [
+        card('Daily', 'int', { kind: 'rec', time: '09:30', done: true }),
+        card('Migração do banco', 'infra', { kind: 'period', done: true }),
+        card('Revisar PRs', 'portal', { kind: 'rec', done: true }),
+        card('Corrigir bug do upload', 'app', { done: true })
+      ] },
+      { label: 'Qua', date: '25/11', cards: [
+        card('Daily', 'int', { kind: 'rec', time: '09:30', done: true }),
+        card('Migração do banco', 'infra', { kind: 'period', done: true }),
+        card('Deploy de homologação', 'infra', { done: true }),
+        { isGhost: true }
+      ] },
+      { label: 'Qui', date: '26/11', cards: [
+        card('Daily', 'int', { kind: 'rec', time: '09:30', done: true }),
+        card('Migração do banco', 'infra', { kind: 'period', done: true }),
+        card('Revisar PRs', 'portal', { kind: 'rec', done: true }),
+        card('1:1 com gestor', 'int', { time: '16:00', done: true }),
+        card('Testes de regressão', 'app')
+      ] },
+      { label: 'Sex', date: '27/11', today: true, drop: true, cards: [
+        card('Daily', 'int', { kind: 'rec', time: '09:30', running: true }),
+        card('Migração do banco', 'infra', { kind: 'period' }),
+        card('Retrospectiva', 'int', { time: '15:00' }),
+        { isDropLine: true },
+        card('Proposta comercial', 'com', { drag: true }),
+        card('Documentar API', 'portal')
+      ] }
+    ];
+    let done = 0, total = 0;
+    days.forEach((d) => {
+      d.cls = 'col' + (d.today ? ' today' : '') + (d.drop ? ' drop' : '');
+      const real = d.cards.filter((c) => c.isCard && c.cls.indexOf('drag') < 0);
+      d.count = real.length;
+      total += real.length;
+      done += real.filter((c) => c.done).length;
+      d.cards = d.cards.map((c) => Object.assign({ isCard: false, isGhost: false, isDropLine: false }, c));
+    });
+    total += 1;
+    return {
+      mode: this.props.modo ?? 'escuro',
+      hue: HUES[this.props.acento ?? 'azul'],
+      days, doneCount: done, totalCount: total
+    };
+  }
+}
+</script>
+</body>
+</html>
