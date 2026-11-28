@@ -1,14 +1,50 @@
 # 5.3 Tela de Planejamento
 
-> Extraído da §5.3 do CLAUDE.md em 2026-08-10, verbatim.
+> Extraído da §5.3 do CLAUDE.md em 2026-08-10, verbatim; estendido em 2026-11-28 com as visões
+> Kanban e Alocação. As decisões do usuário sobre essas duas — e o porquê de cada uma — estão no
+> spec `docs-internal/specs/planejamento-kanban-alocacao.md`; aqui fica o que a tela é.
 
 ### 5.3 Tela de Planejamento
 
 > **Decisão de produto:** A visão "Hoje" foi removida. A visão Semana já permite selecionar qualquer data (incluindo hoje) e é suficiente para todos os fluxos de planejamento.
 
-- **Header:** Intervalo da semana (ex: "06/04 — 12/04/2026") + navegação ← → + pílula "Semana atual" + contador de concluídas.
-- **A pílula "Semana atual" é botão e indicador ao mesmo tempo**, no lugar que era do botão de importar da Agenda. Navegadas algumas semanas, o intervalo em dd/mm não responde sozinho "esta é a de hoje?" — a pílula **acesa** é a resposta, e **apagada** é o caminho de volta em um clique. Fica sempre visível, e não desabilita na semana atual. É o **último atalho desse tipo**: a pílula "Hoje" do campo Data única saiu (ver abaixo), e ali quem responde "que dia é" é o próprio campo, sempre preenchido. Volta também o filtro de dia para "Todos", como as setas.
-- **Layout em duas colunas:** formulário fixo à esquerda (`PlannedTaskForm`), semana à direita — o mesmo arranjo do Lançamento Manual (§5.8). As duas telas de entrada compartilham o vocabulário visual dos campos em `presentation/components/fieldStyles.ts`; **não duplicar essas classes**, ou um ajuste numa tela desalinha a outra em silêncio.
+A tela tem **três visões** — **Lista**, **Kanban** e **Alocação** — sob um header comum. A casca é o
+`WeekPlanningView`: ela guarda só o que o header controla (a semana e o mês navegados, o contador, o
+filtro de dia que a Alocação passa para a Lista, o modal de nova tarefa e o desfazer da exclusão), e
+as visões são componentes irmãos (`PlanningListView`, `PlanningKanbanView`,
+`PlanningAllocationView`). Nenhuma delas instancia `infra/`.
+
+#### Header comum
+
+- **Título, alternador e o resto à direita.** `Planejamento` · alternador `SegmentedControl`
+  (Lista | Kanban | Alocação) · à direita: ← período →, pílula "Semana atual" / "Mês atual",
+  contador de concluídas e, fora da Lista, o botão primário **Nova tarefa**. O alternador é o
+  primitivo do design system (selecionado em acento cheio), não o `surface` + anel do quadro —
+  divergência mantida pelo usuário.
+- **A visão escolhida é persistida** (`planningView`, via `usePersistedConfigValue`, como
+  `planningFormCollapsed`): quem trabalha no Kanban não quer voltar a ele a cada abertura.
+- **Semana e mês têm deslocamentos independentes.** Lista e Kanban navegam por semana
+  (`weekOffset`); a Alocação, por mês (`monthOffset`). Ir e voltar entre as visões não faz uma perder
+  o lugar da outra. As setas têm nome acessível ("Semana anterior" / "Mês anterior").
+- **Contador em pílula mono** (`Badge` neutro, `font-mono tabular-nums`): `3/12 concluídas`, os
+  pares tarefa×dia da semana visível. Na Alocação ele some — ela é do mês, e o contador contaria o
+  que a tela não mostra.
+- **Nova tarefa só fora da Lista**: na Lista quem cria é a coluna do formulário; no Kanban e na
+  Alocação a coluna some (com ela aberta cada coluna de dia ficava com ~127 px) e a criação vai para
+  o modal, aberto com a data de hoje.
+- **A pílula "Semana atual" é botão e indicador ao mesmo tempo** (na Alocação, "Mês atual"), no lugar que era do botão de importar da Agenda. Navegadas algumas semanas, o intervalo em dd/mm não responde sozinho "esta é a de hoje?" — a pílula **acesa** é a resposta, e **apagada** é o caminho de volta em um clique. Fica sempre visível, e não desabilita na semana atual. É o **último atalho desse tipo**: a pílula "Hoje" do campo Data única saiu (ver abaixo), e ali quem responde "que dia é" é o próprio campo, sempre preenchido. Volta também o filtro de dia para "Todos", como as setas.
+- **Tour.** O passo do header descreve setas, pílula, contador e Nova tarefa; um passo próprio
+  aponta para o alternador (`data-tour="planning-views"`, numa casca em volta do
+  `SegmentedControl`, que não repassa atributos) e explica as três visões. Os passos seguintes
+  apontam para alvos que só existem na Lista, então **o "?" fora da Lista troca para ela antes de
+  começar** e espera 400 ms para ela montar — o mesmo prazo do tour automático da primeira visita,
+  que já cai na Lista por ser a visão padrão.
+
+#### Lista
+
+A visão original da tela, e a padrão: o formulário e a semana em cartões por dia.
+
+- **Layout em duas colunas (só na Lista):** formulário fixo à esquerda (`PlannedTaskForm`), semana à direita — o mesmo arranjo do Lançamento Manual (§5.8). As duas telas de entrada compartilham o vocabulário visual dos campos em `presentation/components/fieldStyles.ts`; **não duplicar essas classes**, ou um ajuste numa tela desalinha a outra em silêncio.
 - **A coluna do formulário recolhe** (`CollapsibleFormColumn`, o mesmo componente do Lançamento Manual): sobra uma faixa de 36 px com o rótulo de pé, e a lista fica com a tela inteira. O estado é **persistido** por tela (`planningFormCollapsed`, `retroactiveFormCollapsed`) — quem recolheu quer espaço para trabalhar, e reabrir a cada navegação desfaria o pedido. Não há toggle em Configurações: o controle é o próprio botão da coluna. O `data-tour` vive na casca, não no formulário, para o tour ter alvo mesmo com a coluna recolhida.
 - **E ela é arrastável**, pelo divisor à direita (`useResizablePanel` + `ResizeHandle`), entre 224 e 560 px, com o padrão em 256 px — a largura que ela tinha fixa, então quem nunca arrastar não vê diferença. A largura mora em **outra chave** (`planningFormWidth`, `retroactiveFormWidth`), e é isso que faz a coluna reabrir na largura de antes.
 
@@ -65,7 +101,7 @@
 - **O chip de faturamento fica parado.** A ordem da direita é `⋯ · chip · duração · ▶` (H2): o ⋯ tem coluna própria e **sempre visível** antes do chip, e o Play fica por último, numa coluna reservada mesmo na tarefa concluída. Nada ali cresce no hover, então nada anda — antes a célula do ⋯ abria em largura, e com o chip à frente dela ele saltava no instante em que o cursor entrava na linha. Desde que o chip virou controle (`bbb4a1b`), posição estável é requisito, não acabamento.
 - **Importar Google Agenda:** **não se entra por aqui.** O botão que ficava ao lado da navegação de semana foi removido — o modal abre pelo rail de integrações e pela tela de Integrações, que é onde está o seletor de workspace que governa o destino do import (§5.7). Ter dois caminhos para o mesmo modal era justamente o que fazia o import nascer num workspace diferente do que o Planejamento mostra na tela.
 
-#### Realce da tarefa em execução
+#### Realce da tarefa em execução (Lista e Kanban)
 
 - **A linha que está rodando se acende**, e o realce é um par: um ponto de 6px **ao lado do nome**,
   na mesma fileira das marcas de recorrência e do sino (a de execução vem primeiro), e a faixa
@@ -88,5 +124,114 @@
 
 - **Concluir:** Adiciona a data atual ao array `completed_dates`. Tarefa deixa de aparecer na lista de planejadas na Tela de Tarefas para aquele dia, mas permanece no planejamento.
 - **Pendente:** Remove a data do array `completed_dates`. Tarefa volta a aparecer como planejada.
+
+#### Kanban
+
+- **A semana em colunas, uma por dia visível** (`showWeekend`, `weekStartsOn`), na casca do
+  `SectionCard` sem alterar o primitivo (18 consumidores): dia em 600 e data em mono no `leading`,
+  contador (`DayCountBadge`) no `action`, como na Lista. A lista de cards rola por dentro da coluna;
+  **Planejar** (ghost) fica no pé, sempre à vista, e abre o modal com a data daquele dia.
+- **Largura mínima de coluna, e o quadro rola na horizontal.** As colunas são
+  `minmax(172px, 1fr)` (`kanbanGridColumns`, em `kanbanBoard.ts`): 172 px é a coluna do desenho
+  (~170 px nas cinco colunas do `kanban.dc.html`). Com o fim de semana ligado, sete colunas divididas
+  na largura da janela espremiam o card; agora o quadro rola. A classe é literal por coluna — o
+  Tailwind não vê classe montada. O `dayGridColumns` de `planningDay.ts` ficou só com a Alocação,
+  que não rola na horizontal.
+- **Hoje leva o realce do destino do arraste**: borda em acento e corpo da coluna em `accent/6`,
+  com dia e data em `accent-text`. Até 2026-11-28 era o tom `accent` do `SectionCard` (faixa do
+  cabeçalho tingida); o usuário preferiu o realce do desenho. A coluna de destino do arraste recebe o
+  mesmo realce — durante o gesto, hoje e o destino ficam acesos juntos. A borda vem por
+  `border-accent!` no `className`: o `!` vence a borda que o primitivo já põe.
+- **Card em três linhas — divergência declarada do desenho** (decisão do usuário em 2026-11-28):
+  **1)** nome (até 2 linhas, desde a borda interna do card, sem recuo) · ponto de execução · ⋯ à
+  direita; **2)** ponto e nome do projeto, sozinho na linha (truncado, nome inteiro no `title`);
+  **3)** ícone de recorrente ou de período e horário em mono à esquerda, e à direita o grupo
+  [círculo de concluir][▶]. O desenho põe o círculo e o ▶ na linha do nome e recua as linhas de
+  baixo até ele (`.r2`, 22 px); o círculo ali comia ~22 px do nome e forçava esse recuo, então ele
+  desceu, e as três linhas alinham à esquerda. Sem projeto, a linha 2 some; a 3 existe sempre,
+  porque o círculo mora nela. Na concluída sai o ▶, mas o slot dele fica reservado vazio
+  (`PlannedPlaySlot empty`): sem isso, o círculo recém-clicado andaria ~32 px para a direita e
+  sairia de baixo do cursor que quer desfazer. O ▶ é o `PlannedPlaySlot` compartilhado com a Lista e o popup, de 28 px;
+  o desenho tem 20 px, mas o primitivo não aceita tamanho nem classe, e mudá-lo mexeria nas outras
+  duas telas — uma margem negativa impede que ele alongue o card. Pausada tinge em `paused`, como o
+  `TaskRow`; o sino de reunião não aparece no card. Menu ⋯ e clique direito são os da Lista
+  (`usePlannedRowControls`, `PlannedRowPopups`), e o clique no card abre a edição.
+- **Só a data única arrasta.** Recorrente e período não têm um dia que seja só daquela ocorrência —
+  mudar um mexeria em todas as semanas —, e a concluída também não: a conclusão é gravada **por
+  data**, e mover a tarefa a perderia calada. Cada um diz por quê no `title` (`kanbanDragRule`), e o
+  card que não arrasta tem `cursor-pointer`, porque o clique dele edita.
+- **O gesto:** o card arrastado vira um `DragOverlay` com a sombra de overlay; na origem fica um
+  espaço tracejado o tempo todo, que diz "Movendo para …" sobre outra coluna; no destino, uma linha
+  de 2 px marca onde a tarefa cai — a posição da ordem da semana (`sort_order, created_at`), que
+  mudar a data não altera (`kanbanInsertionIndex`). Soltar grava `scheduleDate` (o
+  `update_planned_task` da API). Sem animação de volta: ela levaria o card à origem antes de a
+  recarga o pôr no destino.
+- **Erro no drop vira toast** ("Não foi possível mover a tarefa."). Falhando o `update`, a recarga
+  não acontece e o card fica na origem — sem o aviso, pareceria que o arraste não pegou.
+- **`@dnd-kit`, não drag-and-drop HTML5:** o webview do Tauri no Windows intercepta o HTML5 para o
+  drop de arquivos. `PointerSensor` com `distance: 5`, para o clique continuar abrindo a edição; os
+  controles do card param o `pointerdown`. O autoscroll do `@dnd-kit` rola o quadro quando o card
+  chega perto da borda.
+
+#### Alocação
+
+O mês numa grade de dias, **só leitura**: responde "o que está planejado em cada dia", não mede
+horas (a planejada não tem duração). Editar e arrastar ficam na Lista e no Kanban. É a variante A
+do spec.
+
+- **Grade de semanas × dias** (cinco, ou sete com o fim de semana), da semana que contém o dia 1 à
+  que contém o último (`allocationMonthGrid`). A semana entra se **qualquer** dos sete dias é do
+  mês, mesmo oculto — por isso um mês que começa no domingo abre com uma linha inteira do mês
+  anterior em dias úteis. Dias de fora do mês esmaecem peça a peça, não a célula. Carrega o próprio
+  intervalo (`usePlannedTasksForWeek(grid.start, grid.end)`), e as mutações de qualquer lugar a
+  recarregam pelo evento `PLANNED_TASKS_CHANGED`.
+- **A semana cresce com o conteúdo, e a grade rola na vertical.** A grade do mês é uma coluna flex
+  e cada semana é `flex-1`: divide a área por igual quando cabe, e o `min-height: auto` do item flex
+  não a deixa ficar abaixo do conteúdo — a semana cheia cresce até caber **tudo** (todas as faixas e
+  todas as tarefas de data única), empurra as de baixo e a grade rola. **Não volte a um grid com
+  linhas `minmax(%, auto)`:** o webview (WebKit) não resolvia o percentual dentro do contêiner que
+  rola, e as semanas ficavam presas na fração, com as faixas vazando sobre a seguinte. Os dias da
+  semana ficam num cabeçalho fixo acima do contêiner que rola. Até 2026-11-28 a semana tinha altura fixa, o excedente virava "+N mais" (com a
+  altura medida por `useElementHeight`) e as faixas sem teto vazavam sobre a semana seguinte — o
+  usuário preferiu ver tudo e rolar.
+- **Período** vira faixa contínua atravessando os dias da semana, na cor do projeto a 24%; faixas
+  sobrepostas empilham em lanes (`allocationWeekBars`: cada uma na primeira lane livre, na ordem de
+  início). A faixa que continua de/para outra semana perde o raio daquele lado, inclusive a que
+  começa em dia oculto. Quais dias ela cobre é o `occursOn`, a mesma regra da Lista.
+- **Data única**: uma linha por tarefa (ponto + nome truncado, nome inteiro no `title`), riscada se
+  foi concluída naquele dia **e** o dia já passou — o passado mostra o planejado, não o registrado.
+- **Recorrentes num contador**: "↻ N recorrentes" no pé da célula, sempre abaixo dos itens, abre um
+  popover com a lista do dia (nome + projeto). A recorrente não ocupa linha na célula para não
+  disputar espaço com as pontuais (a variante B, todas listadas, foi descartada por isso). **Ela só
+  aparece a partir do `createdAt`** (dia local) — sem isso preencheria os meses anteriores à sua
+  existência; a regra vale só aqui (`occurrencesByDay` com `respectCreatedAt`).
+- **O popover vai para o `body` por portal, em posição fixa** tirada do gatilho na abertura: dentro
+  do contêiner que rola, um painel absoluto seria cortado na primeira e na última semana. Abre para
+  cima (como o desenho) quando há mais espaço acima, para baixo senão, com a altura limitada ao
+  espaço daquele lado; na última coluna, ancora pela direita. Rolar a grade ou redimensionar a
+  janela fecha (a posição descolaria do dia); um aberto por vez; fecha com clique fora e com ESC,
+  consumido **e parado** na captura da `window` — sem o `stopPropagation`, o `useGlobalShortcuts`
+  esconderia a janela do app.
+- **Hoje** é o número do dia em `bg-accent text-white` — um dos três `text-white` sobre acento do
+  app (a skill `design-system` lista os três).
+- **Resumo em uma linha.** Acima da grade, "Dias planejados no mês": por projeto, quantos dias do
+  mês têm ao menos uma planejada dele (recorrentes incluídas), do maior para o menor; sem projeto não
+  entra. Os chips têm nome truncado (largura máxima, nome inteiro no `title`) e ficam numa linha só;
+  o que não cabe vira **+N projetos**, que expande a faixa quebrando linha, e expandida ela oferece
+  **Mostrar menos**. Quantos cabem é medido (`AllocationSummary`): uma cópia invisível dá a largura
+  natural de cada chip e do botão, um `ResizeObserver` acompanha a largura da linha, e a conta é pura
+  (`summaryChipsThatFit`). Com nomes longos a faixa chegava a quatro linhas, roubando altura da grade.
+- **Clicar no número do dia abre a Lista** na semana daquele dia, com o filtro no dia — sem passar
+  pelo `goToWeek`, que zeraria o filtro.
+
+#### Modal de nova tarefa
+
+Fora da Lista, **Nova tarefa** (header) e **Planejar** (pé da coluna do Kanban) abrem o
+`NewPlannedTaskModal`: casca `Modal` `md`, título "Nova tarefa planejada", Cancelar/Adicionar no
+rodapé. O corpo é o **mesmo** `PlannedTaskForm` da coluna da Lista, não uma cópia — o formulário
+ganhou `renderFrame`, e o modal passa a moldura dele, com o `useSubmitOnEnter` no painel. A data
+inicial vem de quem abriu (hoje, ou o dia da coluna). **Depois de Adicionar o modal fecha**; a coluna
+da Lista segue resetando e devolvendo o foco. O formulário fica em coluna única — o quadro põe
+Projeto+Categoria e as Ações em duas colunas, e o usuário manteve a coluna única.
 
 ---

@@ -46,18 +46,29 @@ interface KanbanCardFaceProps {
   project: Project | undefined;
   completed: boolean;
   execution?: RowExecution;
+  /** O círculo de concluir, na última linha, antes do ▶. */
   leading: ReactNode;
-  controls: ReactNode;
+  /** O ⋯, à direita na linha do nome. */
+  menu: ReactNode;
+  /** O ▶, à direita na última linha; na concluída, o slot vazio que o reserva. */
+  play: ReactNode;
 }
 
-/** A anatomia do card (`kanban.dc.html`), comum ao card da coluna e ao que segue o cursor. */
+/**
+ * A anatomia do card, comum ao card da coluna e ao que segue o cursor. Parte do
+ * `kanban.dc.html` com uma divergência declarada (decisão do usuário em
+ * 2026-11-28): o círculo de concluir e o ▶ descem para a última linha, e o
+ * nome fica com a largura deles e sem recuo. Três linhas: nome · execução · ⋯;
+ * projeto sozinho; marcas e horário à esquerda, [concluir][▶] à direita.
+ */
 function KanbanCardFace({
   task,
   project,
   completed,
   execution,
   leading,
-  controls,
+  menu,
+  play,
 }: KanbanCardFaceProps) {
   const mark =
     task.scheduleType === "recurring" ? (
@@ -65,14 +76,10 @@ function KanbanCardFace({
     ) : task.scheduleType === "period" ? (
       <CalendarRange size={14} role="img" aria-label="Período" />
     ) : null;
-  const hasMeta = Boolean(project || mark || task.startTime);
 
   return (
     <>
       <div className="flex items-start gap-2">
-        <span className="mt-px flex shrink-0" onPointerDown={stopDrag}>
-          {leading}
-        </span>
         <span
           className={`flex-1 min-w-0 line-clamp-2 text-sm ${
             completed ? "line-through text-fg-muted" : "text-fg font-medium"
@@ -85,37 +92,41 @@ function KanbanCardFace({
             <ExecutionDot execution={execution} />
           </span>
         )}
-        {/* Os botões medem mais que a linha do nome; a margem negativa os deixa
-            centrados nela sem empurrar a segunda linha para baixo. */}
+        {/* O botão mede mais que a linha do nome; a margem negativa o deixa
+            centrado nela sem empurrar a linha de baixo. */}
         <span className="-my-1 flex shrink-0 items-center" onPointerDown={stopDrag}>
-          {controls}
+          {menu}
         </span>
       </div>
 
-      {/* O recuo é o do nome (círculo de 14 + gap de 8): a linha de baixo começa
-          onde a de cima começa a escrever. */}
-      {hasMeta && (
-        <div className="flex min-w-0 items-center gap-1.5 pl-5.5 text-xs text-fg-muted">
-          {project && (
-            <>
-              <span
-                className="h-1.5 w-1.5 shrink-0 rounded-full"
-                style={{ backgroundColor: getProjectColor(project) }}
-                aria-hidden
-              />
-              <span className="min-w-0 truncate">{project.name}</span>
-            </>
-          )}
-          {(mark || task.startTime) && (
-            <span className="ml-auto flex shrink-0 items-center gap-1">
-              {mark}
-              {task.startTime && (
-                <span className="font-mono text-micro tabular-nums">{task.startTime}</span>
-              )}
-            </span>
-          )}
+      {project && (
+        <div
+          title={project.name}
+          className="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted"
+        >
+          <span
+            className="h-1.5 w-1.5 shrink-0 rounded-full"
+            style={{ backgroundColor: getProjectColor(project) }}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate">{project.name}</span>
         </div>
       )}
+
+      {/* Sempre presente: o círculo de concluir mora aqui. */}
+      <div className="flex min-w-0 items-center justify-between gap-1.5 text-xs text-fg-muted">
+        <span className="flex shrink-0 items-center gap-1">
+          {mark}
+          {task.startTime && (
+            <span className="font-mono text-micro tabular-nums">{task.startTime}</span>
+          )}
+        </span>
+        {/* Margem negativa como a do ⋯: o ▶ de 28 px não alonga o card. */}
+        <span className="-my-1 flex shrink-0 items-center gap-1" onPointerDown={stopDrag}>
+          {leading}
+          {play}
+        </span>
+      </div>
     </>
   );
 }
@@ -221,16 +232,15 @@ export function KanbanCard({
           leading={
             <CompleteToggle completed={controls.isCompleted} onToggle={controls.toggleComplete} />
           }
-          controls={
-            <>
-              <RowMenuTrigger menu={controls.menu} />
-              {/* Vazia na concluída, mas com a largura: o ⋯ não pode andar. */}
-              <PlannedPlaySlot
-                playBlock={playBlock}
-                onPlay={controls.play}
-                empty={controls.isCompleted}
-              />
-            </>
+          menu={<RowMenuTrigger menu={controls.menu} />}
+          // Concluída, o slot do ▶ fica reservado vazio: sem ele o círculo
+          // recém-clicado andaria para a direita e sairia de baixo do cursor.
+          play={
+            <PlannedPlaySlot
+              playBlock={playBlock}
+              onPlay={controls.play}
+              empty={controls.isCompleted}
+            />
           }
         />
       </div>
@@ -272,12 +282,8 @@ export function KanbanCardPreview({ task, project, playBlock, execution }: Kanba
         completed={false}
         execution={execution}
         leading={<CompleteToggle completed={false} onToggle={noop} />}
-        controls={
-          <>
-            <RowMenuTrigger menu={INERT_MENU} />
-            <PlannedPlaySlot playBlock={playBlock} onPlay={noop} />
-          </>
-        }
+        menu={<RowMenuTrigger menu={INERT_MENU} />}
+        play={<PlannedPlaySlot playBlock={playBlock} onPlay={noop} />}
       />
     </div>
   );

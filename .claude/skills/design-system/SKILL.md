@@ -734,11 +734,12 @@ description: Fonte da verdade visual do DeskClock — tokens semânticos de cor,
   > `MondayProjectsImport` —, e a substituição é o que resta da dívida. Fora dela ficam a paleta de
   > workspace e os quatro status do Zendesk, que são **cor de entidade**.
   >
-  > Botão primário preenchido e o ✓ do círculo de concluir (`CompleteToggle`) usam `text-white`
-  > sobre `bg-accent` pelo mesmo buraco: não há token de texto sobre acento (`accent-text` é o
-  > acento claro, ilegível sobre ele). **São os únicos `text-white` que sobram**, e os dois sobre
-  > `bg-accent`: onde ele estava sobre superfície comum — três `hover:text-white` e dois botões
-  > neutros — o texto sumia no modo claro, e virou `text-fg`.
+  > Botão primário preenchido, o ✓ do círculo de concluir (`CompleteToggle`) e o número do dia de
+  > hoje na Alocação do Planejamento (`AllocationWeekRow`) usam `text-white` sobre `bg-accent` pelo
+  > mesmo buraco: não há token de texto sobre acento (`accent-text` é o acento claro, ilegível sobre
+  > ele). **São os únicos `text-white` que sobram**, e os três sobre `bg-accent`: onde ele estava
+  > sobre superfície comum — três `hover:text-white` e dois botões neutros — o texto sumia no modo
+  > claro, e virou `text-fg`.
 
   > **A escala de três degraus colapsa pares, e é isso que a tradução tem de vigiar.** Seis tons de
   > cinza de texto viram três tokens, então `gray-400` envolvendo um `gray-200` — o padrão de

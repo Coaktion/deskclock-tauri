@@ -1366,19 +1366,99 @@
     <div class="tour-tip">
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
       <div class="tour-tip-content">
-        <div class="tour-tip-label">Visão semanal</div>
-        <p>Navegue entre semanas com as setas. O contador à direita mostra quantas tarefas já foram concluídas na semana. Use o botão "Selecionar tarefas" para selecionar múltiplas e excluí-las em massa.</p>
+        <div class="tour-tip-label">Planejamento</div>
+        <p>As setas navegam pela semana — ou pelo mês, na Alocação. A pílula "Semana atual" ("Mês atual" na Alocação) fica acesa quando você está no período de hoje e traz você de volta a ele de qualquer outro. O contador mostra quantas tarefas da semana já foram concluídas. Fora da Lista, o botão "Nova tarefa" abre o formulário num modal.</p>
       </div>
     </div>
 
-    <p>A semana é apresentada como <strong>um cartão por dia</strong>, e o dia de hoje ganha um tom próprio. A pílula <strong>"Semana atual"</strong> no cabeçalho é indicador e atalho ao mesmo tempo: acesa, você está na semana de hoje; apagada, um clique traz você de volta — e devolve o filtro de dia para "Todos".</p>
+    <p>A tela tem <strong>três visões</strong>, escolhidas no alternador ao lado do título: <strong>Lista</strong>, <strong>Kanban</strong> e <strong>Alocação</strong> — veja <a onclick="show('planning/visoes')">Três visões</a>. A visão que você escolher fica salva para a próxima vez.</p>
+
+    <p>Na <strong>Lista</strong>, a semana é apresentada como <strong>um cartão por dia</strong>, e o dia de hoje ganha um tom próprio. A pílula <strong>"Semana atual"</strong> no cabeçalho é indicador e atalho ao mesmo tempo: acesa, você está na semana de hoje; apagada, um clique traz você de volta — e devolve o filtro de dia para "Todos". O contador ao lado, como <code>3/12 concluídas</code>, conta as tarefas da semana visível.</p>
 
     <div class="callout info">
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
       <div class="callout-body"><strong>Só dias úteis, por padrão.</strong> Sábado e domingo não aparecem no planejamento, e a regra vale também na entrada: eventos de fim de semana são descartados na importação do Google Agenda, e a recorrência oferece apenas de segunda a sexta. Quem trabalha no fim de semana liga <strong>"Exibir fim de semana"</strong> em <a onclick="show('settings')">Configurações → Geral → Jornada</a>, e os dois dias voltam em todos esses lugares de uma vez, na ordem que você escolheu em <strong>"Primeiro dia da semana"</strong>.</div>
     </div>
 
-    <p>A coluna do formulário, à esquerda, <strong>recolhe e é arrastável</strong> exatamente como a do <a onclick="show('retroactive')">Lançamento manual</a> — as duas telas compartilham o mesmo arranjo, com preferências salvas independentes.</p>
+    <p>A coluna do formulário, à esquerda, existe <strong>só na Lista</strong>. Ela <strong>recolhe e é arrastável</strong> exatamente como a do <a onclick="show('retroactive')">Lançamento manual</a> — as duas telas compartilham o mesmo arranjo, com preferências salvas independentes.</p>
+
+    <h2 id="visoes">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Três visões: Lista, Kanban e Alocação
+    </h2>
+
+    <div class="tour-tip">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <div class="tour-tip-content">
+        <div class="tour-tip-label">Três visões</div>
+        <p>Lista: o formulário à esquerda e a semana em cartões por dia. Kanban: a semana em colunas — arrastar um cartão muda o dia da tarefa de data única, e "Nova tarefa" e "Planejar" abrem o formulário num modal. Alocação: o mês em grade, com os períodos como faixas e as recorrentes num contador; clicar no número de um dia abre a Lista naquele dia.</p>
+      </div>
+    </div>
+
+    <div class="table-scroll">
+
+    
+      <table class="data-table">
+        <thead><tr><th>Visão</th><th>O que mostra</th><th>Onde se cria tarefa</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Lista</strong></td>
+            <td>A semana em cartões por dia, com o filtro por dia e o modo de seleção. É a visão padrão.</td>
+            <td>No formulário à esquerda.</td>
+          </tr>
+          <tr>
+            <td><strong>Kanban</strong></td>
+            <td>A semana em colunas, uma por dia. Arraste para mudar o dia de uma tarefa.</td>
+            <td><strong>Nova tarefa</strong>, no cabeçalho, ou <strong>Planejar</strong>, no pé de cada coluna — os dois abrem o formulário num modal.</td>
+          </tr>
+          <tr>
+            <td><strong>Alocação</strong></td>
+            <td>O mês inteiro em grade: o que está planejado em cada dia.</td>
+            <td><strong>Nova tarefa</strong>, no cabeçalho.</td>
+          </tr>
+        </tbody>
+      </table>
+
+    
+    </div>
+
+    <p>Lista e Kanban navegam por semana; a Alocação, por mês. Cada visão guarda o próprio lugar: navegar alguns meses na Alocação e voltar ao Kanban não muda a semana que ele mostrava. O formulário do modal é o mesmo da coluna da Lista, e ele fecha assim que você adiciona a tarefa.</p>
+
+    <h2 id="kanban">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/></svg>
+      Kanban
+    </h2>
+
+    <p>Cada coluna é um dia da semana, com o contador de concluídas no topo e as tarefas em cartões. A coluna de hoje fica destacada com a cor de destaque. O cartão traz, em cima, o nome e o menu <strong>⋯</strong> (o mesmo da Lista: Editar, Duplicar, Copiar link, Excluir — também pelo clique direito); no meio, o projeto; embaixo, a marca de recorrente ou de período e o horário quando há, e à direita o círculo de concluir e o <strong>▶</strong> para iniciar. Clicar no cartão abre a edição.</p>
+
+    <p><strong>Arrastar um cartão para outra coluna muda o dia da tarefa.</strong> Uma linha marca onde ela vai cair, e o lugar de onde ela saiu fica tracejado até você soltar. Com <strong>"Exibir fim de semana"</strong> ligado, as sete colunas mantêm uma largura mínima e o quadro rola na horizontal.</p>
+
+    <div class="callout info">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <div class="callout-body"><strong>Só a tarefa de data única arrasta.</strong> Uma recorrente ou um período aparece em vários dias, e mover um deles mudaria todos — para isso, edite a tarefa. Uma tarefa concluída também não arrasta: a conclusão vale para aquele dia, e mudá-la de dia a perderia. Passe o cursor sobre o cartão para ver o motivo. Se o arraste não puder ser gravado, um aviso aparece e a tarefa fica onde estava.</div>
+    </div>
+
+    <h2 id="alocacao">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="7" y1="15" x2="15" y2="15"/></svg>
+      Alocação
+    </h2>
+
+    <p>O mês navegado numa grade de dias, para ver de relance o que está planejado em cada um. É só leitura: para editar ou mover, use a Lista ou o Kanban. Dias de fora do mês aparecem esmaecidos, e o dia de hoje tem o número destacado.</p>
+
+    <ul>
+      <li><strong>Períodos</strong> viram faixas na cor do projeto, atravessando os dias que cobrem. Faixas que se sobrepõem empilham.</li>
+      <li><strong>Tarefas de data única</strong> aparecem uma por linha, com o ponto do projeto. A concluída em dia que já passou fica riscada.</li>
+      <li><strong>Recorrentes</strong> não ocupam linha: o rodapé do dia mostra <strong>"↻ 2 recorrentes"</strong>, e um clique abre a lista delas. Uma recorrente só aparece a partir do dia em que foi criada.</li>
+      <li>A semana cresce para caber tudo o que tem, e a grade rola quando o mês não cabe na janela.</li>
+      <li><strong>Clicar no número do dia</strong> abre a Lista na semana daquele dia, já filtrada nele.</li>
+    </ul>
+
+    <p>Acima da grade, <strong>"Dias planejados no mês"</strong> mostra, por projeto, em quantos dias do mês ele tem ao menos uma tarefa planejada. Os projetos ficam numa linha só; o que não couber vira <strong>"+N projetos"</strong>, que abre a lista inteira — e <strong>"Mostrar menos"</strong> a recolhe.</p>
+
+    <div class="callout info">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <div class="callout-body"><strong>A Alocação mostra o planejado, não as horas.</strong> Ela responde "o que está planejado em cada dia", inclusive no passado — o que você registrou de fato está no <a onclick="show('history')">Histórico</a>. Uma tarefa planejada excluída some também dos meses anteriores.</div>
+    </div>
 
     <h2 id="tipos-agendamento">
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -1429,7 +1509,7 @@
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
       <div class="tour-tip-content">
         <div class="tour-tip-label">Filtro por dia</div>
-        <p>Clique em um dia da semana para focar nele. O formulário de criação preencherá a data automaticamente.</p>
+        <p>Na Lista, clique em um dia da semana para focar nele. O formulário de criação preencherá a data automaticamente.</p>
       </div>
     </div>
 
@@ -2831,8 +2911,8 @@
 
     <h3>Jornada</h3>
     <p><strong>Meta diária</strong> e <strong>meta semanal</strong>, em horas. É contra elas que os totalizadores da tela de Tarefas mostram o progresso.</p>
-    <p><strong>Primeiro dia da semana</strong> — segunda (padrão) ou domingo. A escolha vale para o app inteiro: o total e a meta semanal, os atalhos "Esta semana", "Semana passada" e "Próxima semana", a vista semanal do Planejamento e a grade dos calendários.</p>
-    <p><strong>Exibir fim de semana</strong> — desligado por padrão. Ligado, sábado e domingo aparecem na semana do <a onclick="show('planning')">Planejamento</a>, entram na importação do <a onclick="show('google')">Google Agenda</a> e são oferecidos nos dias da recorrência, nos quatro lugares onde ela se edita — tudo isso começando no dia que você escolheu em <strong>"Primeiro dia da semana"</strong>, que enquanto o fim de semana está escondido não tem efeito nenhum. Desligar esconde os dois dias de novo, sem apagar nada: tarefa recorrente marcada em sábado continua salva e volta a aparecer quando você religar. Esta opção existiu até a v2.0.0 e voltou na v2.4.0 — se você a tinha ligado naquela época, vai encontrá-la ligada, porque a preferência nunca foi apagada.</p>
+    <p><strong>Primeiro dia da semana</strong> — segunda (padrão) ou domingo. A escolha vale para o app inteiro: o total e a meta semanal, os atalhos "Esta semana", "Semana passada" e "Próxima semana", as visões do Planejamento e a grade dos calendários.</p>
+    <p><strong>Exibir fim de semana</strong> — desligado por padrão. Ligado, sábado e domingo aparecem nas três visões do <a onclick="show('planning')">Planejamento</a>, entram na importação do <a onclick="show('google')">Google Agenda</a> e são oferecidos nos dias da recorrência, nos quatro lugares onde ela se edita — tudo isso começando no dia que você escolheu em <strong>"Primeiro dia da semana"</strong>, que enquanto o fim de semana está escondido não tem efeito nenhum. Desligar esconde os dois dias de novo, sem apagar nada: tarefa recorrente marcada em sábado continua salva e volta a aparecer quando você religar. Esta opção existiu até a v2.0.0 e voltou na v2.4.0 — se você a tinha ligado naquela época, vai encontrá-la ligada, porque a preferência nunca foi apagada.</p>
 
     <h3>Janelas</h3>
     <p><strong>Redefinir posições salvas das janelas</strong> — devolve a janela principal e os overlays às posições padrão. Útil quando um overlay ficou fora da área visível depois de mudar de monitor.</p>

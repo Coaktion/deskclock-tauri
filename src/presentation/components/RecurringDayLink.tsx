@@ -1,9 +1,18 @@
-import { useEffect, useRef, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
 import { Repeat2 } from "lucide-react";
 import type { PlannedTask } from "@domain/entities/PlannedTask";
 import type { Project } from "@domain/entities/Project";
 import { dayMonthLabel, weekdayShort } from "@presentation/components/planningDay";
 import { getProjectColor } from "@shared/utils/projectColor";
+import { popoverPlacement } from "@presentation/components/popoverPlacement";
 
 interface RecurringDayLinkProps {
   dateISO: string;
@@ -21,7 +30,7 @@ interface RecurringDayLinkProps {
 /**
  * O "↻ N recorrentes" do rodapé da célula e o popover com a lista do dia
  * (variante A da spec): a recorrente não ocupa linha na célula, para não
- * esconder a tarefa pontual atrás do "+N mais".
+ * disputar espaço com as tarefas pontuais.
  */
 export function RecurringDayLink({
   dateISO,
@@ -82,6 +91,20 @@ function RecurringPopover({
   onClose,
 }: RecurringPopoverProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<CSSProperties | null>(null);
+
+  // Medido antes da pintura, para o painel não piscar no canto da janela.
+  useLayoutEffect(() => {
+    const trigger = triggerRef.current;
+    if (trigger)
+      setPosition(
+        popoverPlacement(
+          trigger.getBoundingClientRect(),
+          { width: window.innerWidth, height: window.innerHeight },
+          alignEnd
+        )
+      );
+  }, [triggerRef, alignEnd]);
 
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
@@ -102,21 +125,37 @@ function RecurringPopover({
       e.stopPropagation();
       onClose();
     }
+    // A posição é fixa, tirada do gatilho na abertura: rolar a grade ou
+    // redimensionar a janela descolaria o painel do dia, então fecha. A rolagem
+    // do próprio painel não conta. `scroll` não borbulha — daí a captura.
+    function handleScroll(e: Event) {
+      if (!panelRef.current?.contains(e.target as Node)) onClose();
+    }
     document.addEventListener("mousedown", handleOutside);
     window.addEventListener("keydown", handleKey, { capture: true });
+    window.addEventListener("scroll", handleScroll, { capture: true });
+    window.addEventListener("resize", onClose);
     return () => {
       document.removeEventListener("mousedown", handleOutside);
       window.removeEventListener("keydown", handleKey, { capture: true });
+      window.removeEventListener("scroll", handleScroll, { capture: true });
+      window.removeEventListener("resize", onClose);
     };
   }, [onClose, triggerRef]);
 
-  return (
+  if (!position) return null;
+
+  // Portal com posição fixa: a grade da Alocação rola, e um painel absoluto
+  // dentro dela seria cortado na borda do contêiner (a primeira e a última
+  // semana).
+  return createPortal(
     <div
       ref={panelRef}
       role="group"
       aria-label="Recorrentes do dia"
       data-modal-open
-      className={`absolute bottom-5 ${alignEnd ? "right-0" : "-left-1"} z-10 flex w-52 flex-col gap-1.5 rounded-control border border-border-subtle bg-raised px-2.5 py-2 shadow-(--shadow-overlay)`}
+      style={{ position: "fixed", ...position }}
+      className="z-[9999] flex w-52 flex-col gap-1.5 overflow-y-auto rounded-control border border-border-subtle bg-raised px-2.5 py-2 shadow-(--shadow-overlay)"
     >
       <span className="text-overline uppercase text-fg-muted">
         Recorrentes · {weekdayShort(dateISO)} {dayMonthLabel(dateISO)}
@@ -138,6 +177,7 @@ function RecurringPopover({
           </div>
         );
       })}
-    </div>
+    </div>,
+    document.body
   );
 }

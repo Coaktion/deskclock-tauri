@@ -69,3 +69,16 @@ export function movingLabel(targetDay: string): string {
 export function kanbanCardId(dateISO: string, taskId: string): string {
   return `${dateISO}|${taskId}`;
 }
+
+/**
+ * As colunas do quadro, com largura mínima: com o fim de semana ligado, sete
+ * colunas divididas na largura da janela ficavam estreitas demais para o card,
+ * e o quadro passa a rolar na horizontal. O mínimo (172 px) é a coluna do
+ * `kanban.dc.html` — ~170 px nas cinco colunas do desenho. Literal porque o
+ * Tailwind lê a classe no código-fonte; montada, não geraria utilitário nenhum.
+ */
+export function kanbanGridColumns(dayCount: number): string {
+  return dayCount === 5
+    ? "grid-cols-[repeat(5,minmax(172px,1fr))]"
+    : "grid-cols-[repeat(7,minmax(172px,1fr))]";
+}

@@ -8,7 +8,7 @@ import { isWeekendDay } from "@shared/utils/weekdays";
 
 /**
  * As contas da Alocação, sem React: a grade do mês, as faixas de período, o
- * resumo por projeto e quanto cabe numa célula. Seção "Alocação (variante A)"
+ * resumo por projeto e quantos chips do resumo cabem numa linha. Seção "Alocação (variante A)"
  * da spec `planejamento-kanban-alocacao.md`; as medidas são as do
  * `alocacao.dc.html`.
  */
@@ -170,40 +170,24 @@ export function projectDaySummary(
 }
 
 /**
- * Medidas do desenho, em px: o número do dia, o padding vertical da célula de
- * itens (`pt-0.5 pb-1`), cada lane de período e cada linha.
+ * Quantos chips do resumo cabem numa linha de `available` px, na ordem dada.
+ * Se todos cabem, são todos e não há botão; senão, os que cabem **com** o
+ * botão "+N projetos" (`moreWidth`) no fim da linha. `gap` separa cada peça.
  */
-const CELL_HEADER_PX = 22;
-const CELL_PADDING_Y_PX = 6;
-export const LANE_PX = 18;
-const LINE_PX = 15;
-
-export interface CellCapacityInput {
-  /** Altura da linha da semana, medida. */
-  rowHeight: number;
-  laneCount: number;
-  hasRecurring: boolean;
-  /** Quantas tarefas de data única o dia tem. */
-  itemCount: number;
-}
-
-/**
- * Quantas tarefas de data única a célula mostra e quantas viram "+N mais". O
- * rodapé ocupa uma linha quando há recorrente ou excedente; sem medida ainda,
- * a célula fica com uma linha, para o rodapé não sumir.
- */
-export function cellCapacity({
-  rowHeight,
-  laneCount,
-  hasRecurring,
-  itemCount,
-}: CellCapacityInput): { shown: number; more: number } {
-  const lines = Math.max(
-    1,
-    Math.floor((rowHeight - CELL_HEADER_PX - CELL_PADDING_Y_PX - LANE_PX * laneCount) / LINE_PX)
-  );
-  const room = lines - (hasRecurring ? 1 : 0);
-  if (itemCount <= room) return { shown: itemCount, more: 0 };
-  const shown = Math.max(0, lines - 1);
-  return { shown, more: itemCount - shown };
+export function summaryChipsThatFit(
+  chipWidths: readonly number[],
+  available: number,
+  gap: number,
+  moreWidth: number
+): number {
+  const total = chipWidths.reduce((sum, w, i) => sum + w + (i > 0 ? gap : 0), 0);
+  if (total <= available) return chipWidths.length;
+  let used = moreWidth;
+  let count = 0;
+  for (const width of chipWidths) {
+    used += width + gap;
+    if (used > available) break;
+    count++;
+  }
+  return count;
 }

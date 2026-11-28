@@ -5,10 +5,10 @@ import { occurrencesByDay } from "@domain/utils/plannedOccurrence";
 import {
   allocationMonthGrid,
   allocationWeekBars,
-  cellCapacity,
   monthLabel,
   projectDaySummary,
   shiftMonth,
+  summaryChipsThatFit,
   weekOffsetOf,
 } from "@presentation/components/allocationGrid";
 
@@ -242,68 +242,27 @@ describe("projectDaySummary", () => {
   });
 });
 
-describe("cellCapacity", () => {
-  // Linha de 88px, como no desenho: (88 - 22 do número - 6 de padding) / 15 = 4 linhas sem lane.
-  it("cabe tudo: sem rodapé de excedente", () => {
-    expect(
-      cellCapacity({ rowHeight: 88, laneCount: 0, hasRecurring: false, itemCount: 4 })
-    ).toEqual({ shown: 4, more: 0 });
+describe("summaryChipsThatFit", () => {
+  it("todos cabem: todos, sem botão", () => {
+    // 100 + 8 + 100 + 8 + 100 = 316
+    expect(summaryChipsThatFit([100, 100, 100], 316, 8, 80)).toBe(3);
   });
 
-  it("excedente sem recorrente: o rodapé toma uma linha", () => {
-    expect(
-      cellCapacity({ rowHeight: 88, laneCount: 0, hasRecurring: false, itemCount: 5 })
-    ).toEqual({ shown: 3, more: 2 });
+  it("não cabem: os que cabem junto do botão", () => {
+    // 80 (botão) + 108 + 108 = 296 ≤ 300; o terceiro passaria
+    expect(summaryChipsThatFit([100, 100, 100], 300, 8, 80)).toBe(2);
   });
 
-  it("recorrente já reserva a linha do rodapé", () => {
-    expect(cellCapacity({ rowHeight: 88, laneCount: 0, hasRecurring: true, itemCount: 3 })).toEqual(
-      {
-        shown: 3,
-        more: 0,
-      }
-    );
-    expect(cellCapacity({ rowHeight: 88, laneCount: 0, hasRecurring: true, itemCount: 5 })).toEqual(
-      {
-        shown: 3,
-        more: 2,
-      }
-    );
+  it("chips e botão somando exatamente a largura: cabem", () => {
+    // 100 + 8 + 100 + 8 + 80 = 296
+    expect(summaryChipsThatFit([100, 100, 100], 296, 8, 80)).toBe(2);
   });
 
-  it("cada lane de período tira 18px", () => {
-    // (102 - 28 - 36) / 15 = 2 linhas; com recorrente, 1 item.
-    expect(
-      cellCapacity({ rowHeight: 102, laneCount: 2, hasRecurring: true, itemCount: 3 })
-    ).toEqual({
-      shown: 1,
-      more: 2,
-    });
+  it("nem o primeiro cabe com o botão: zero, só o botão", () => {
+    expect(summaryChipsThatFit([200, 100], 250, 8, 80)).toBe(0);
   });
 
-  it("altura fora do múltiplo de 15: o padding da célula entra na conta", () => {
-    // (87 - 28) / 15 = 3,9 → 3 linhas; sem o padding seriam 4, e a quarta vazaria
-    // sobre o número do dia da semana seguinte.
-    expect(
-      cellCapacity({ rowHeight: 87, laneCount: 0, hasRecurring: false, itemCount: 4 })
-    ).toEqual({ shown: 2, more: 2 });
-    expect(
-      cellCapacity({ rowHeight: 97, laneCount: 0, hasRecurring: false, itemCount: 4 })
-    ).toEqual({ shown: 4, more: 0 });
-  });
-
-  it("linha ainda não medida mostra ao menos o rodapé", () => {
-    expect(cellCapacity({ rowHeight: 0, laneCount: 0, hasRecurring: false, itemCount: 2 })).toEqual(
-      {
-        shown: 0,
-        more: 2,
-      }
-    );
-    expect(cellCapacity({ rowHeight: 0, laneCount: 0, hasRecurring: false, itemCount: 1 })).toEqual(
-      {
-        shown: 1,
-        more: 0,
-      }
-    );
+  it("sem chips: zero", () => {
+    expect(summaryChipsThatFit([], 0, 8, 80)).toBe(0);
   });
 });

@@ -4,7 +4,13 @@ import { dayMonthLabel, type DayFilter } from "@presentation/components/planning
 import { PlanningAllocationView } from "@presentation/components/PlanningAllocationView";
 import { PlanningKanbanView } from "@presentation/components/PlanningKanbanView";
 import { PlanningListView } from "@presentation/components/PlanningListView";
-import { Button, FilterPill, PageHeader, SegmentedControl } from "@presentation/components/ui";
+import {
+  Badge,
+  Button,
+  FilterPill,
+  PageHeader,
+  SegmentedControl,
+} from "@presentation/components/ui";
 import { NewPlannedTaskModal } from "@presentation/modals/NewPlannedTaskModal";
 import { useCategories } from "@presentation/hooks/useCategories";
 import { usePlannedTasksForWeek } from "@presentation/hooks/usePlannedTasks";
@@ -25,6 +31,9 @@ const VIEW_OPTIONS: readonly { value: PlanningView; label: string }[] = [
   { value: "kanban", label: "Kanban" },
   { value: "allocation", label: "Alocação" },
 ];
+
+/** O tempo para a tela montar antes de o `driver` procurar os alvos do tour. */
+const TOUR_START_DELAY_MS = 400;
 
 function getWeekBounds(
   offset: number,
@@ -100,13 +109,40 @@ export function WeekPlanningView() {
   }, [tasks, visibleDays]);
 
   const { startTour, hasSeenTour } = useTour("planning");
+  // O tour pedido fora da Lista espera ela montar: os passos depois do header
+  // apontam para alvos que só existem nela, e o `driver` os procura ao começar.
+  const [tourPending, setTourPending] = useState(false);
+
+  function startTourInList() {
+    if (view === "list") {
+      startTour();
+      return;
+    }
+    setView("list");
+    setTourPending(true);
+  }
 
   useEffect(() => {
     if (!hasSeenTour) {
-      const t = setTimeout(() => startTour(), 400);
+      const t = setTimeout(() => startTourInList(), TOUR_START_DELAY_MS);
       return () => clearTimeout(t);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!tourPending) return;
+    // Saiu da Lista antes de o tour começar: o pedido caduca, ou ele abriria
+    // sozinho na próxima vez que a Lista aparecesse.
+    if (view !== "list") {
+      setTourPending(false);
+      return;
+    }
+    const t = setTimeout(() => {
+      setTourPending(false);
+      startTour();
+    }, TOUR_START_DELAY_MS);
+    return () => clearTimeout(t);
+  }, [tourPending, view, startTour]);
 
   function goToWeek(next: (offset: number) => number) {
     setWeekOffset(next);
@@ -131,14 +167,17 @@ export function WeekPlanningView() {
       <PageHeader
         title="Planejamento"
         tourId="planning-header"
-        onStartTour={startTour}
+        onStartTour={startTourInList}
         tabs={
-          <SegmentedControl
-            ariaLabel="Visão"
-            value={view}
-            onChange={setView}
-            options={VIEW_OPTIONS}
-          />
+          // A casca leva o alvo do tour: o primitivo não repassa atributos.
+          <div data-tour="planning-views">
+            <SegmentedControl
+              ariaLabel="Visão"
+              value={view}
+              onChange={setView}
+              options={VIEW_OPTIONS}
+            />
+          </div>
         }
         actions={
           <>
@@ -181,9 +220,9 @@ export function WeekPlanningView() {
             {/* A Alocação é do mês, e o contador é da semana: lá ele contaria o
                 que a tela não mostra. */}
             {!isAllocation && (
-              <span className="text-xs text-fg-secondary whitespace-nowrap">
-                {completedCount} de {totalCount} concluídas
-              </span>
+              <Badge className="font-mono tabular-nums">
+                {completedCount}/{totalCount} concluídas
+              </Badge>
             )}
 
             {/* Na Lista quem cria é a coluna da esquerda; fora dela a coluna some

@@ -72,7 +72,8 @@ forma de modal.
 - **Período** vira faixa contínua atravessando os dias da semana, com a cor do projeto a 24%;
   sobrepostas empilham em lanes; faixa que continua de/para outra semana perde o raio daquele lado.
 - **Data única**: uma linha por tarefa (ponto + nome), riscada se concluída naquele dia e o dia já
-  passou. O que não cabe vira "+N mais".
+  passou. ~~O que não cabe vira "+N mais".~~ Desde a Fase 5 a semana cresce com o conteúdo e a
+  grade rola — tudo aparece (ver `telas/planejamento.md`).
 - **Recorrentes**: link "↻ N recorrente(s)" que abre popover com a lista (nome + projeto). Uma
   recorrente **só aparece a partir do `createdAt`** — sem isso ela preencheria os meses anteriores à
   sua existência. A regra vale só aqui; a Lista e o Kanban continuam como hoje.
@@ -215,6 +216,33 @@ se a expansão por dia virar pedido de quem consome a API, ela entra como campo 
     git — não existe no CI; o lint do código passa.
   - Verificação visual pendente (2 modos × 4 acentos), somando-se às das Fases 2 e 3; em especial o
     popover perto das bordas e a grade com o fim de semana ligado.
-  **Próximo passo:** Fase 5 — `telas/planejamento.md` (Lista, Kanban e Alocação), manual do usuário
-  se couber, revisão do tour do Planejamento (alvos que só existem na Lista, alternador) e a
-  verificação visual acumulada das Fases 2–4.
+- 2026-11-28 — **Fase 5 concluída — a feature está completa.** `telas/planejamento.md` reescrito com
+  as três visões, o manual (`docs/index.html`) ganhou "Três visões", "Kanban" e "Alocação", e o tour
+  ganhou o passo do alternador (o "?" fora da Lista troca para ela antes de começar). Verificação
+  visual feita com o usuário em `pnpm tauri dev`; as divergências registradas nas Fases 2–4 foram
+  decididas assim:
+  - **Mantidas como estão:** modal em coluna única (D1); alternador é o `SegmentedControl` do design
+    system (D2); pausada em `paused`, `cursor-pointer` no card que não arrasta, segunda linha sem
+    projeto e sem sino (D6); o `text-white` do dia de hoje na Alocação (D8) — a skill
+    `design-system` agora cita três `text-white` sobre acento.
+  - **Seguido o desenho:** contador do header na pílula mono (`Badge`, D3). O ▶ de 20 px (D4) só sai
+    alterando o `PlannedPlaySlot` compartilhado, e o usuário pediu para não alterá-lo: segue 28 px.
+  - **Coluna de hoje no Kanban** (D5): sem a faixa tingida; leva o realce do destino do arraste (borda
+    acento + `bg-accent/6`). Durante o arraste, hoje e o destino ficam realçados juntos.
+  - **Drop com erro** (D7): toast "Não foi possível mover a tarefa."
+  - **Achados da verificação, decididos pelo usuário:** Kanban com largura mínima de coluna (172 px,
+    `kanbanGridColumns`) e scroll horizontal, gap de 8 px entre colunas; card do Kanban em três
+    linhas — nome e ⋯; projeto; marcas/horário à esquerda e [concluir][▶] à direita —, divergência
+    declarada do desenho (o círculo na linha do nome comia ~22 px dela). Alocação: a semana cresce com
+    o conteúdo e a grade do mês rola (saíram `cellCapacity`, o "+N mais" e `useElementHeight`); o
+    resumo por projeto cabe numa linha, com "+N projetos" que expande (`AllocationSummary`,
+    `summaryChipsThatFit`); o popover de recorrentes vai por portal com posição fixa, para o
+    contêiner que rola não o cortar.
+  - **Armadilha do WebKit:** linhas `minmax(%, auto)` num grid que rola não cresciam no webview — as
+    semanas ficavam presas na fração e as faixas vazavam por cima da seguinte. A grade do mês virou
+    coluna flex com semanas `flex-1` (o `min-height: auto` do item flex segura o conteúdo).
+  - Fica sem verificar: o arraste do Kanban no Windows (`@dnd-kit`, escolhido justamente pelo
+    webview do Windows) — conferir num build Windows (skill `windows-build`) antes ou logo depois da
+    release.
+  **Próximo passo:** integrar e publicar — merge da branch em `develop`, release (minor: feature
+  nova), PR para `main`, tag e publicação da release.

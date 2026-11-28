@@ -39,6 +39,10 @@ export function KanbanColumn({
 }: KanbanColumnProps) {
   const { setNodeRef } = useDroppable({ id: day });
 
+  // Hoje leva o mesmo realce do destino do arraste (decisão da verificação
+  // visual): borda e área dos cards em acento, sem a faixa tingida do tom.
+  const highlighted = dropActive || isToday;
+
   const items =
     dropIndex === null
       ? cards
@@ -47,9 +51,8 @@ export function KanbanColumn({
   return (
     <div ref={setNodeRef} className="flex min-h-0 min-w-0 flex-col">
       <SectionCard
-        // `!`: a borda de destino precisa vencer a do tom, que o primitivo já pôs.
-        className={`flex min-h-0 flex-1 flex-col${dropActive ? " border-accent!" : ""}`}
-        tone={isToday ? "accent" : "default"}
+        // `!`: a borda de acento precisa vencer a que o primitivo já pôs.
+        className={`flex min-h-0 flex-1 flex-col${highlighted ? " border-accent!" : ""}`}
         leading={
           <span className="flex items-baseline gap-1.5">
             <span className={`text-sm font-semibold ${isToday ? "text-accent-text" : "text-fg"}`}>
@@ -65,7 +68,7 @@ export function KanbanColumn({
           </span>
         }
         action={<DayCountBadge completed={completed} total={total} today={isToday} />}
-        bodyClassName={`flex min-h-0 flex-1 flex-col${dropActive ? " bg-accent/6" : ""}`}
+        bodyClassName={`flex min-h-0 flex-1 flex-col${highlighted ? " bg-accent/6" : ""}`}
       >
         <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-2">{items}</div>
         <div className="shrink-0 px-2 pb-2">

@@ -2,11 +2,11 @@ import { useMemo, useState } from "react";
 import type { Project } from "@domain/entities/Project";
 import { occurrencesByDay } from "@domain/utils/plannedOccurrence";
 import { allocationMonthGrid, projectDaySummary } from "@presentation/components/allocationGrid";
+import { AllocationSummary } from "@presentation/components/AllocationSummary";
 import { AllocationWeekRow } from "@presentation/components/AllocationWeekRow";
 import { dayGridColumns, weekdayShort } from "@presentation/components/planningDay";
 import { usePlannedTasksForWeek } from "@presentation/hooks/usePlannedTasks";
 import type { WeekStart } from "@shared/types/appConfig";
-import { getProjectColor } from "@shared/utils/projectColor";
 
 interface PlanningAllocationViewProps {
   /** O mês navegado; `month` é 0–11, como no `Date`. */
@@ -60,39 +60,24 @@ export function PlanningAllocationView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 px-5 pt-4 pb-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-overline uppercase text-fg-muted">Dias planejados no mês</span>
-        {summary.length === 0 ? (
-          <span className="text-xs text-fg-muted">Nenhuma tarefa com projeto neste mês</span>
-        ) : (
-          summary.map(({ project, days }) => (
-            <span
-              key={project.id}
-              className="inline-flex items-center gap-1.5 rounded-chip border border-border-subtle bg-surface px-2 py-0.75 text-sm text-fg"
-            >
-              <span
-                className="size-1.5 shrink-0 rounded-full"
-                style={{ backgroundColor: getProjectColor(project) }}
-              />
-              {project.name}
-              <span className="font-mono text-micro tabular-nums text-fg-secondary">{days}</span>
-            </span>
-          ))
-        )}
-      </div>
+      <AllocationSummary summary={summary} />
 
-      <div className="flex min-h-0 flex-1 flex-col rounded-card border border-border-subtle">
-        <div className={`grid rounded-t-card border-b border-border-subtle bg-surface ${columns}`}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-border-subtle">
+        {/* Fora do contêiner que rola: os dias da semana ficam fixos acima. */}
+        <div className={`grid shrink-0 border-b border-border-subtle bg-surface ${columns}`}>
           {grid.weeks[0].map((day) => (
             <span key={day.iso} className="px-2.5 py-1.5 text-overline uppercase text-fg-muted">
               {weekdayShort(day.iso)}
             </span>
           ))}
         </div>
-        <div
-          className="grid min-h-0 flex-1"
-          style={{ gridTemplateRows: `repeat(${grid.weeks.length}, minmax(0, 1fr))` }}
-        >
+        {/* Cada semana divide a área por igual (`flex-1`) mas nunca fica abaixo
+            do próprio conteúdo — o `min-height: auto` do item flex —, então a
+            semana cheia cresce, empurra as de baixo e a grade rola. Era uma
+            grade com linhas `minmax(%, auto)`, e o WebKit não resolvia o
+            percentual dentro do contêiner que rola: as semanas ficavam presas
+            na fração e as faixas vazavam por cima da seguinte. */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {grid.weeks.map((days) => (
             <AllocationWeekRow
               key={days[0]?.iso}

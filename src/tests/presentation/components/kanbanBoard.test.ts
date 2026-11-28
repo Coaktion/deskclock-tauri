@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlannedTask } from "@domain/entities/PlannedTask";
 import {
+  kanbanGridColumns,
   DRAG_HINT,
   kanbanCardId,
   kanbanDragRule,
@@ -121,5 +122,12 @@ describe("movingLabel", () => {
 describe("kanbanCardId", () => {
   it("a mesma tarefa em dois dias tem dois ids", () => {
     expect(kanbanCardId("2026-11-26", "t1")).not.toBe(kanbanCardId(DAY, "t1"));
+  });
+});
+
+describe("kanbanGridColumns", () => {
+  it("dá às colunas a largura mínima do card, com ou sem o fim de semana", () => {
+    expect(kanbanGridColumns(5)).toBe("grid-cols-[repeat(5,minmax(172px,1fr))]");
+    expect(kanbanGridColumns(7)).toBe("grid-cols-[repeat(7,minmax(172px,1fr))]");
   });
 });

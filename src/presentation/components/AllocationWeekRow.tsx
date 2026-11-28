@@ -3,14 +3,11 @@ import type { PlannedTask } from "@domain/entities/PlannedTask";
 import type { Project } from "@domain/entities/Project";
 import {
   allocationWeekBars,
-  cellCapacity,
-  LANE_PX,
   type AllocationBar,
   type AllocationDay,
 } from "@presentation/components/allocationGrid";
 import { dayGridColumns } from "@presentation/components/planningDay";
 import { RecurringDayLink } from "@presentation/components/RecurringDayLink";
-import { useElementHeight } from "@presentation/hooks/useElementHeight";
 import { getProjectColor } from "@shared/utils/projectColor";
 
 interface AllocationWeekRowProps {
@@ -31,8 +28,9 @@ interface AllocationWeekRowProps {
 /**
  * Uma semana da Alocação. A linha é uma grade só: o fundo de cada dia ocupa
  * todas as linhas, o número fica na primeira, cada lane de período numa linha
- * de 18px e as tarefas de data única na última — é o que deixa a faixa
- * atravessar os dias sem quebrar a coluna.
+ * própria e as tarefas de data única na última — é o que deixa a faixa
+ * atravessar os dias sem quebrar a coluna. A semana cresce com o conteúdo
+ * (todas as faixas e todas as tarefas aparecem); quem rola é a grade do mês.
  */
 export function AllocationWeekRow({
   days,
@@ -44,20 +42,20 @@ export function AllocationWeekRow({
   setOpenDay,
   onOpenDay,
 }: AllocationWeekRowProps) {
-  const { ref, height } = useElementHeight<HTMLDivElement>();
   const { bars, laneCount } = useMemo(() => allocationWeekBars(periods, days), [periods, days]);
   const itemsRow = 2 + laneCount;
   // Estável: o popover reinscreve os ouvintes de clique fora e ESC a cada
-  // `onClose` novo, e a linha re-renderiza a cada medida de altura.
+  // `onClose` novo.
   const closePopover = useCallback(() => setOpenDay(null), [setOpenDay]);
 
   return (
     <div
-      ref={ref}
-      className={`relative grid min-h-0 border-b border-border-subtle last:border-b-0 ${dayGridColumns(
+      className={`relative grid flex-1 border-b border-border-subtle last:border-b-0 ${dayGridColumns(
         days.length
       )}`}
-      style={{ gridTemplateRows: `auto ${`${LANE_PX}px `.repeat(laneCount)}minmax(0, 1fr)` }}
+      // A última linha (as tarefas) fica com a sobra quando a semana é mais
+      // alta que o conteúdo — é o que leva o rodapé das recorrentes ao pé.
+      style={{ gridTemplateRows: `auto ${"auto ".repeat(laneCount)}1fr` }}
     >
       {days.map((day, i) => (
         <div
@@ -103,8 +101,6 @@ export function AllocationWeekRow({
           column={i + 1}
           row={itemsRow}
           tasks={byDay.get(day.iso) ?? []}
-          rowHeight={height}
-          laneCount={laneCount}
           isLastColumn={i === days.length - 1}
           projectsById={projectsById}
           today={today}
@@ -151,8 +147,6 @@ interface DayItemsProps {
   column: number;
   row: number;
   tasks: readonly PlannedTask[];
-  rowHeight: number;
-  laneCount: number;
   /** Na última coluna o popover abre para a esquerda, ou passaria da borda da grade. */
   isLastColumn: boolean;
   projectsById: ReadonlyMap<string, Project>;
@@ -162,14 +156,15 @@ interface DayItemsProps {
   onClose: () => void;
 }
 
-/** As tarefas de data única do dia e o rodapé com o "+N mais" e as recorrentes. */
+/**
+ * As tarefas de data única do dia, todas, e o rodapé com as recorrentes — no
+ * pé da célula e sempre abaixo dos itens, nunca por cima deles.
+ */
 function DayItems({
   day,
   column,
   row,
   tasks,
-  rowHeight,
-  laneCount,
   isLastColumn,
   projectsById,
   today,
@@ -179,12 +174,6 @@ function DayItems({
 }: DayItemsProps) {
   const singles = tasks.filter((t) => t.scheduleType === "specific_date");
   const recurring = tasks.filter((t) => t.scheduleType === "recurring");
-  const { shown, more } = cellCapacity({
-    rowHeight,
-    laneCount,
-    hasRecurring: recurring.length > 0,
-    itemCount: singles.length,
-  });
   const past = day.iso < today;
   // O esmaecido vai em cada peça, não na célula: na célula ele passaria ao
   // popover das recorrentes, que ficaria translúcido sobre a grade.
@@ -192,12 +181,10 @@ function DayItems({
 
   return (
     <div
-      // O dia com o popover aberto sobe acima das células vizinhas, que vêm
-      // depois no DOM e pintariam por cima dele.
-      className={`relative flex min-h-0 flex-col px-1.5 pt-0.5 pb-1 ${open ? "z-30" : "z-20"}`}
+      className="relative z-20 flex min-w-0 flex-col px-1.5 pt-0.5 pb-1"
       style={{ gridColumn: column, gridRow: row }}
     >
-      {singles.slice(0, shown).map((task) => {
+      {singles.map((task) => {
         const done = past && task.completedDates.includes(day.iso);
         const project = task.projectId ? projectsById.get(task.projectId) : undefined;
         return (
@@ -216,25 +203,18 @@ function DayItems({
           </div>
         );
       })}
-      {(more > 0 || recurring.length > 0) && (
-        <div className="relative mt-auto flex h-3.75 min-w-0 items-center gap-1.5 text-micro">
-          {more > 0 && (
-            <span className={`shrink-0 font-mono tabular-nums text-fg-muted ${dim}`}>
-              +{more} mais
-            </span>
-          )}
-          {recurring.length > 0 && (
-            <RecurringDayLink
-              dateISO={day.iso}
-              tasks={recurring}
-              projectsById={projectsById}
-              open={open}
-              dimmed={day.outside}
-              alignEnd={isLastColumn}
-              onToggle={onToggle}
-              onClose={onClose}
-            />
-          )}
+      {recurring.length > 0 && (
+        <div className="mt-auto flex h-3.75 min-w-0 shrink-0 items-center text-micro">
+          <RecurringDayLink
+            dateISO={day.iso}
+            tasks={recurring}
+            projectsById={projectsById}
+            open={open}
+            dimmed={day.outside}
+            alignEnd={isLastColumn}
+            onToggle={onToggle}
+            onClose={onClose}
+          />
         </div>
       )}
     </div>
