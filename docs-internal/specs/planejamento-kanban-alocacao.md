@@ -103,15 +103,24 @@ se a expansão por dia virar pedido de quem consome a API, ela entra como campo 
 
 ## Fases
 
-| Fase | Entrega |
-|---|---|
-| 1 | `plannedOccurrence.ts` + testes; `WeekPlanningView` passa a usá-lo |
-| 2 | Alternador persistido + `NewPlannedTaskModal` (formulário some fora da Lista) |
-| 3 | Kanban, com arraste de data única |
-| 4 | Alocação (variante A) |
-| 5 | Docs de tela (`telas/planejamento.md`), manual do usuário se couber, verificação visual |
+| Fase | Entrega                                                                                 |
+| ---- | --------------------------------------------------------------------------------------- |
+| 1    | `plannedOccurrence.ts` + testes; `WeekPlanningView` passa a usá-lo                      |
+| 2    | Alternador persistido + `NewPlannedTaskModal` (formulário some fora da Lista)           |
+| 3    | Kanban, com arraste de data única                                                       |
+| 4    | Alocação (variante A)                                                                   |
+| 5    | Docs de tela (`telas/planejamento.md`), manual do usuário se couber, verificação visual |
 
 ## Andamento
 
 - 2026-11-27 — desenho aprovado e decisões registradas. Branch `feat/planejamento-kanban-alocacao`
-  (de `develop`). **Próximo passo:** Fase 1.
+  (de `develop`).
+- 2026-11-27 — **Fase 1 concluída.** `domain/utils/plannedOccurrence.ts` com `occursOn` (o antigo
+  `isTaskOnDate` do `WeekPlanningView`) e `occurrencesByDay`. Duas regras acertadas na revisão:
+  `respectCreatedAt` compara com o **dia local** do `createdAt` (o dia UTC punha a recorrente criada
+  depois das 21h no dia seguinte), e período **sem início** não ocorre — igual ao SQL do
+  `findForWeek`, que já descarta essas linhas, então a Lista não muda.
+  Pendência registrada, fora desta feature: `PlannedTaskRepository.findForDate` repete a regra da
+  recorrente depois do `hydrate` e pode passar a usar `occursOn` num `refactor` próprio.
+  **Próximo passo:** Fase 2 — alternador `planningView` persistido e `NewPlannedTaskModal`
+  (o `PlannedTaskForm` dentro do `Modal md`, com data inicial vinda de quem abre).

@@ -12,6 +12,7 @@ import { usePlannedTaskUndo } from "@presentation/hooks/usePlannedTaskUndo";
 import { useProjects } from "@presentation/hooks/useProjects";
 import { useRunningTask } from "@presentation/hooks/useRunningTask";
 import { runningPlannedTaskId } from "@domain/utils/plannedLink";
+import { occursOn } from "@domain/utils/plannedOccurrence";
 import { executionOf, resolvePlayBlock } from "@presentation/components/playAction";
 import { useTour } from "@presentation/hooks/useTour";
 import { useShowWeekend } from "@presentation/hooks/useShowWeekend";
@@ -48,20 +49,6 @@ function getDaysOfWeek(start: string): string[] {
     d.setUTCDate(d.getUTCDate() + i);
     return d.toISOString().slice(0, 10);
   });
-}
-
-function isTaskOnDate(task: PlannedTask, dateISO: string): boolean {
-  if (task.scheduleType === "specific_date") return task.scheduleDate === dateISO;
-  if (task.scheduleType === "recurring") {
-    const dayOfWeek = new Date(dateISO + "T12:00:00Z").getUTCDay();
-    return Array.isArray(task.recurringDays) && task.recurringDays.includes(dayOfWeek);
-  }
-  if (task.scheduleType === "period") {
-    const start = task.periodStart ?? "";
-    const end = task.periodEnd ?? "9999-99-99";
-    return dateISO >= start && dateISO <= end;
-  }
-  return false;
 }
 
 type DayFilter = "all" | string;
@@ -104,7 +91,7 @@ export function WeekPlanningView() {
     let completed = 0;
     for (const day of visibleDays) {
       for (const task of tasks) {
-        if (isTaskOnDate(task, day)) {
+        if (occursOn(task, day)) {
           total++;
           if (task.completedDates.includes(day)) completed++;
         }
@@ -163,7 +150,7 @@ export function WeekPlanningView() {
     const ids = new Set<string>();
     for (const day of filteredDays) {
       for (const task of tasks) {
-        if (isTaskOnDate(task, day)) ids.add(task.id);
+        if (occursOn(task, day)) ids.add(task.id);
       }
     }
     return ids;
@@ -352,7 +339,7 @@ export function WeekPlanningView() {
             className="flex-1 min-h-0 overflow-y-auto p-5 flex flex-col gap-4"
           >
             {filteredDays.map((day) => {
-              const dayTasks = tasks.filter((t) => isTaskOnDate(t, day));
+              const dayTasks = tasks.filter((t) => occursOn(t, day));
               if (dayTasks.length === 0 && dayFilter !== "all") return null;
 
               const dayDate = new Date(day + "T12:00:00Z");
