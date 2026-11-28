@@ -81,7 +81,7 @@
 - **O sinal é o que já existia**: `playBlock === "self"`, a mesma leitura que decide se o ▶ desta
   linha está bloqueado por ela mesma. `executionOf` (em `components/playAction.ts`, ao lado do
   `resolvePlayBlock`) traduz esse `self` mais o status da tarefa em curso no realce; quem deriva é a
-  tela (`WeekPlanningView`), porque o `PlannedTaskItem` só conhece o id da planejada. O realce em si
+  Lista (`PlanningListView`), porque o `PlannedTaskItem` só conhece o id da planejada. O realce em si
   é do `TaskRow`, então toda lista que passar a prop o ganha idêntico.
 
 #### Lógica de Concluir/Pendente

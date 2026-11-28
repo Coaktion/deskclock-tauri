@@ -15,7 +15,7 @@ import { useWeekStart } from "@presentation/hooks/useWeekStart";
 import { useSubmitOnEnter } from "@presentation/hooks/useSubmitOnEnter";
 import { todayISO } from "@shared/utils/time";
 import { weekdayOptions } from "@shared/utils/weekdays";
-import { useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 interface FormState {
   name: string;
@@ -59,11 +59,33 @@ const SCHEDULE_LABELS: Record<ScheduleType, string> = {
 const sectionLabelClass =
   "text-overline uppercase text-fg-muted pt-1 border-t border-border-subtle";
 
+/** O que a moldura recebe para desenhar o formulário onde ele estiver. */
+export interface PlannedTaskFormFrameParts {
+  /** Os campos, sem casca nem botão de envio. */
+  body: ReactNode;
+  /** Falso com o nome vazio, o agendamento inválido ou o envio em curso. */
+  canSubmit: boolean;
+  submitting: boolean;
+  submit: () => void;
+  /** O `useSubmitOnEnter` do formulário — vai no container da moldura. */
+  onKeyDown: (e: KeyboardEvent) => void;
+}
+
 interface PlannedTaskFormProps {
   projects: Project[];
   categories: Category[];
   showDateFields?: boolean;
   defaultDate?: string;
+  /** Foco no Nome ao montar — o modal abre para digitar; a coluna está sempre lá. */
+  autoFocusName?: boolean;
+  /** Depois de um envio que deu certo — é o que fecha o modal. */
+  onSubmitted?: () => void;
+  /**
+   * Casca em volta dos campos. Sem ela, é a coluna da Lista: o `<form>` com o
+   * Adicionar embaixo. O modal passa a dele, com as ações no rodapé da casca
+   * `Modal` — que fica fora do corpo e, por isso, fora de qualquer `<form>`.
+   */
+  renderFrame?: (parts: PlannedTaskFormFrameParts) => ReactNode;
   onSubmit: (data: {
     name: string;
     projectId: string | null;
@@ -80,10 +102,13 @@ interface PlannedTaskFormProps {
 }
 
 /**
- * Coluna de criação da tela de Planejamento. Espelha a do Lançamento Manual —
- * mesma largura, mesmo vocabulário de campo — porque as duas telas fazem a
- * mesma coisa com dados quase iguais, e vê-las diferentes fazia parecer que
- * funcionavam diferente.
+ * Formulário de criação da tela de Planejamento — a coluna da Lista e o corpo
+ * do `NewPlannedTaskModal` (Kanban e Alocação). É um só de propósito: duas
+ * cópias divergiriam no primeiro campo novo.
+ *
+ * A coluna espelha a do Lançamento Manual — mesma largura, mesmo vocabulário
+ * de campo — porque as duas telas fazem a mesma coisa com dados quase iguais, e
+ * vê-las diferentes fazia parecer que funcionavam diferente.
  *
  * As seções de ações e de agendamento não têm equivalente no Manual e são o que
  * espreme a coluna — os dias da recorrência são a linha mais apertada.
@@ -93,7 +118,10 @@ export function PlannedTaskForm({
   categories,
   showDateFields = false,
   defaultDate = "",
+  autoFocusName = false,
+  onSubmitted,
   onSubmit,
+  renderFrame = columnFrame,
 }: PlannedTaskFormProps) {
   // Sem `defaultDate` (a tela que não navega por dia), o campo abre em hoje —
   // é o que substituiu a pílula "Hoje" que ficava ao lado dele.
@@ -107,7 +135,7 @@ export function PlannedTaskForm({
   const categoryOptions = categoriesFor(categories, form.projectId);
   const [submitting, setSubmitting] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
-  const handleKeyDown = useSubmitOnEnter(() => void handleSubmit());
+  const handleKeyDown = useSubmitOnEnter(() => void handleSubmit(), { disabled: submitting });
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -142,8 +170,7 @@ export function PlannedTaskForm({
     return true;
   }
 
-  async function handleSubmit(e?: React.FormEvent) {
-    e?.preventDefault();
+  async function handleSubmit() {
     if (!form.name.trim()) return;
     if (!isScheduleValid()) return;
     setSubmitting(true);
@@ -170,20 +197,19 @@ export function PlannedTaskForm({
         periodEnd: prev.periodEnd,
       }));
       nameRef.current?.focus();
+      onSubmitted?.();
     } finally {
       setSubmitting(false);
     }
   }
 
-  return (
-    // O `onKeyDown` não é redundante com o `onSubmit`: o submit implícito do
-    // navegador cobriria só parte dos campos, e é ele que o hook cancela para o
-    // Enter ter uma regra só em todo o app (`useSubmitOnEnter`).
-    <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className={formColumnClass}>
+  const body = (
+    <>
       <Field label="Nome" htmlFor="planned-name">
         <Input
           id="planned-name"
           ref={nameRef}
+          autoFocus={autoFocusName}
           variant="bare"
           value={form.name}
           onChange={(e) => set("name", e.target.value)}
@@ -329,10 +355,36 @@ export function PlannedTaskForm({
         onChange={(actions) => set("actions", actions)}
         compact
       />
+    </>
+  );
 
+  return renderFrame({
+    body,
+    canSubmit: !!form.name.trim() && isScheduleValid() && !submitting,
+    submitting,
+    submit: () => void handleSubmit(),
+    onKeyDown: handleKeyDown,
+  });
+}
+
+/** A coluna da Lista: o formulário de sempre, com o Adicionar embaixo dos campos. */
+function columnFrame({ body, canSubmit, submit, onKeyDown }: PlannedTaskFormFrameParts) {
+  return (
+    // O `onKeyDown` não é redundante com o `onSubmit`: o submit implícito do
+    // navegador cobriria só parte dos campos, e é ele que o hook cancela para o
+    // Enter ter uma regra só em todo o app (`useSubmitOnEnter`).
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      onKeyDown={onKeyDown}
+      className={formColumnClass}
+    >
+      {body}
       <button
         type="submit"
-        disabled={!form.name.trim() || !isScheduleValid() || submitting}
+        disabled={!canSubmit}
         className="w-full px-4 py-1.5 text-sm font-medium bg-accent hover:opacity-90 disabled:opacity-40 text-white rounded-control transition-opacity"
       >
         Adicionar

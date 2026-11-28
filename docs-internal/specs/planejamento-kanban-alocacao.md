@@ -122,5 +122,31 @@ se a expansão por dia virar pedido de quem consome a API, ela entra como campo 
   `findForWeek`, que já descarta essas linhas, então a Lista não muda.
   Pendência registrada, fora desta feature: `PlannedTaskRepository.findForDate` repete a regra da
   recorrente depois do `hydrate` e pode passar a usar `occursOn` num `refactor` próprio.
-  **Próximo passo:** Fase 2 — alternador `planningView` persistido e `NewPlannedTaskModal`
-  (o `PlannedTaskForm` dentro do `Modal md`, com data inicial vinda de quem abre).
+- 2026-11-28 — **Fase 2 concluída.** `planningView` na config (`usePlanningView`), alternador
+  `SegmentedControl` no slot `tabs` do `PageHeader`. O `WeekPlanningView` virou a casca (header,
+  semana navegada, contador, modal) e o corpo da Lista foi para `PlanningListView`, com a coluna do
+  formulário só nela. Kanban e Alocação são placeholder. Decisões e achados:
+  - **Um formulário só:** `PlannedTaskForm` ganhou `renderFrame` — a moldura padrão é a coluna (o
+    `<form>` com Adicionar embaixo); o `NewPlannedTaskModal` passa a dele, com Cancelar/Adicionar no
+    rodapé do `Modal` e o `useSubmitOnEnter` do formulário no `onKeyDown` do painel (um handler, um
+    Enter). **Depois de Adicionar o modal fecha**; a coluna segue resetando e devolvendo o foco.
+  - `usePersistedConfigValue` é a base de `usePersistedFlag`, `useRetroactiveEntryMode` e
+    `usePlanningView` — era o mesmo efeito escrito três vezes.
+  - A navegação de semana, "Semana atual", o contador e **Nova tarefa** foram para a **direita** do
+    header, como o desenho e a seção Header pedem (antes ficavam à esquerda). O contador some na
+    Alocação; Nova tarefa aparece só em Kanban e Alocação, abrindo o modal com a data de hoje.
+  - **Divergências do desenho mantidas, a decidir na verificação visual:** o modal usa o formulário
+    em coluna única (o quadro põe Projeto+Categoria e as Ações em duas colunas); o alternador usa o
+    `SegmentedControl` do design system (selecionado em acento cheio, o quadro desenha `surface` +
+    anel); o contador segue "X de Y concluídas" em texto, não a pílula mono do quadro.
+  - Pendências para fases seguintes: o tour do Planejamento aponta para alvos que só existem na
+    Lista (fora dela os passos viram popover sem destaque) e não menciona o alternador — revisar na
+    Fase 5. O desfazer da exclusão (`usePlannedTaskUndo`) mora na `PlanningListView`; o Kanban vai
+    precisar dele na Fase 3 — subir para a casca quando houver o segundo consumidor. Na mesma hora,
+    dar nome ao tipo da semana (hoje `ReturnType<typeof usePlannedTasksForWeek>`) e tirar o
+    `DayFilter` de dentro da `PlanningListView`, para a casca não depender de uma visão.
+  - Verificação visual pendente: o rótulo da semana passou de `truncate` a `whitespace-nowrap` no
+    grupo da direita — conferir o header em janela estreita, além dos 2 modos × 4 acentos.
+  **Próximo passo:** Fase 3 — Kanban (`kanban.dc.html`): colunas por dia visível, cards, menu ⋯ e
+  clique direito iguais aos da Lista, **Planejar** no pé da coluna abrindo o `NewPlannedTaskModal`
+  com a data do dia, e arraste que muda `scheduleDate` só da tarefa de data única.

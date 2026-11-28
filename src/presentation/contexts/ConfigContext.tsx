@@ -3,6 +3,7 @@ import { ConfigRepository } from "@infra/database/ConfigRepository";
 import { DEFAULT_LLM_PROVIDER_ID } from "@infra/integrations/llm/providers";
 import { FORM_COLUMN_WIDTH } from "@presentation/components/fieldStyles";
 import {
+  DEFAULT_PLANNING_VIEW,
   DEFAULT_RETROACTIVE_ENTRY_MODE,
   DEFAULT_SHOW_WEEKEND,
   DEFAULT_WEEK_START,
@@ -29,6 +30,7 @@ const DEFAULTS: AppConfig = {
   showIntegrationsRail: true,
   planningFormCollapsed: false,
   retroactiveFormCollapsed: false,
+  planningView: DEFAULT_PLANNING_VIEW,
   // O número mora em `FORM_COLUMN_WIDTH`, e não aqui: é **este** default que a
   // tela usa (`useResizablePanel` só cai no `defaultSize` dele se o gravado for
   // 0, e a config nunca devolve 0), então escrevê-lo à mão nos dois lugares

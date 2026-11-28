@@ -166,7 +166,7 @@ function sourceOf(path: string): string {
 }
 
 /** A classe de um elemento identificado por um trecho dela — o `p-5` do corpo,
- *  a régua do cabeçalho da semana no `WeekPlanningView`. */
+ *  a régua do cabeçalho da semana no `PlanningListView`. */
 function classNameContaining(source: string, marker: string): string {
   const found = new RegExp(`className="([^"]*${marker}[^"]*)"`).exec(source)?.[1];
   if (!found) throw new Error(`nenhuma className com "${marker}"`);
@@ -1154,12 +1154,12 @@ describe("geometria: as outras seis telas contra o spec do design", () => {
 
     /**
      * A semana é lida do código-fonte, no molde que a F3 usou na `TasksPage`: o
-     * `WeekPlanningView` monta repositórios, banco e IPC, e uma dúzia de mocks
+     * `PlanningListView` monta repositórios, banco e IPC, e uma dúzia de mocks
      * faria cada hook novo quebrar a trava com um erro que não fala de
      * geometria. O que se afirma aqui está inteiro na classe dos dois blocos.
      */
     it("a linha de dias e o corpo da semana têm o padding e o degrau do spec", () => {
-      const source = sourceOf("src/presentation/components/WeekPlanningView.tsx");
+      const source = sourceOf("src/presentation/components/PlanningListView.tsx");
       expectPadding(
         classNameContaining(source, "border-b border-border-subtle shrink-0"),
         SPEC_3E.filtroDias
