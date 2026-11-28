@@ -246,3 +246,11 @@ se a expansão por dia virar pedido de quem consome a API, ela entra como campo 
     release.
   **Próximo passo:** integrar e publicar — merge da branch em `develop`, release (minor: feature
   nova), PR para `main`, tag e publicação da release.
+- 2026-11-28 — **Publicada na v2.6.0.** Merge `--no-ff` em `develop`, manual com v2.6.0 na barra
+  lateral, CHANGELOG reescrito, tag re-apontada após o amend; `main` = `develop` = tag `v2.6.0`
+  (`cedbb86`), empurrados por fast-forward direto (o PR #28 fechou como mergeado sozinho). Os builds
+  de Windows e Linux do `release.yml` passaram e a release foi publicada.
+  **Próximo passo:** verificar o arraste do Kanban no Windows com o instalador da v2.6.0 (ou um
+  build local pela skill `windows-build`): arrastar entre colunas, a linha de destino, o tracejado
+  da origem, o cartão que não arrasta e o toast de erro. Se falhar, abrir `fix/` a partir de
+  `develop` e sair num patch.
