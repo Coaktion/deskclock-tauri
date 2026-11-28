@@ -1,26 +1,24 @@
 import type { Category } from "@domain/entities/Category";
-import type { PlannedTask } from "@domain/entities/PlannedTask";
 import type { Project } from "@domain/entities/Project";
-import { runningPlannedTaskId } from "@domain/utils/plannedLink";
 import { occursOn } from "@domain/utils/plannedOccurrence";
 import { CollapsibleFormColumn } from "@presentation/components/CollapsibleFormColumn";
 import { PlannedTaskForm } from "@presentation/components/PlannedTaskForm";
+import { DayCountBadge } from "@presentation/components/DayCountBadge";
 import { PlannedTaskItem } from "@presentation/components/PlannedTaskItem";
-import { executionOf, resolvePlayBlock } from "@presentation/components/playAction";
+import {
+  completedOn,
+  dayMonthLabel,
+  weekdayShort,
+  type DayFilter,
+} from "@presentation/components/planningDay";
 import { selectionBoxClass } from "@presentation/components/selectionStyles";
-import { Badge, FilterPill, SectionCard } from "@presentation/components/ui";
+import { FilterPill, SectionCard } from "@presentation/components/ui";
 import { useCustomFields } from "@presentation/hooks/useCustomFields";
 import { usePersistedFlag } from "@presentation/hooks/usePersistedFlag";
-import type { usePlannedTasksForWeek } from "@presentation/hooks/usePlannedTasks";
-import { usePlannedTaskUndo } from "@presentation/hooks/usePlannedTaskUndo";
-import { useRunningTask } from "@presentation/hooks/useRunningTask";
+import { usePlannedPlay } from "@presentation/hooks/usePlannedPlay";
+import type { PlannedTasksWeek } from "@presentation/hooks/usePlannedTasks";
 import { useTrackedMeetingPlannedIds } from "@presentation/hooks/useTrackedMeetingPlannedIds";
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
-
-const DAY_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-
-/** `"all"` ou o dia `AAAA-MM-DD` escolhido nas pílulas. */
-export type DayFilter = "all" | string;
 
 interface PlanningListViewProps {
   /** Início da semana navegada — entra na `key` do formulário. */
@@ -36,7 +34,9 @@ interface PlanningListViewProps {
   projects: Project[];
   categories: Category[];
   /** As planejadas da semana, carregadas uma vez na casca. */
-  week: ReturnType<typeof usePlannedTasksForWeek>;
+  week: PlannedTasksWeek;
+  /** A exclusão com desfazer, que mora na casca — o Kanban exclui pelo mesmo caminho. */
+  onDelete: (ids: string[]) => Promise<void>;
 }
 
 /**
@@ -54,34 +54,19 @@ export function PlanningListView({
   projects,
   categories,
   week,
+  onDelete,
 }: PlanningListViewProps) {
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const { tasks, reload, syncAfterMutation, create, update, complete, uncomplete, duplicate } =
-    week;
+  const { tasks, reload, create, update, complete, uncomplete, duplicate } = week;
 
   // Uma carga por tela, não por linha: o catálogo é o mesmo para as sete
   // colunas do dia e é o `PlannedTaskItem` que o consome, um por tarefa.
   const { fields: customFields } = useCustomFields();
-  const { removeWithUndo } = usePlannedTaskUndo(syncAfterMutation);
-  const { startTask, runningTask, activePlannedTaskId } = useRunningTask();
+  const { play, playStateOf } = usePlannedPlay(reload);
   const { plannedIds: trackedIds, today: trackedToday } = useTrackedMeetingPlannedIds();
-  const runningPlannedId = runningPlannedTaskId(activePlannedTaskId, runningTask);
 
   const formColumn = usePersistedFlag("planningFormCollapsed");
-
-  async function handlePlay(task: PlannedTask) {
-    if (runningTask) return;
-    await startTask({
-      name: task.name,
-      projectId: task.projectId,
-      categoryId: task.categoryId,
-      billable: task.billable,
-      plannedTaskId: task.id,
-      customValues: task.customValues,
-    });
-    await reload();
-  }
 
   function toggleSelectTask(id: string) {
     setSelectedIds((prev) => {
@@ -98,7 +83,7 @@ export function PlanningListView({
   }
 
   async function handleBulkDelete() {
-    await removeWithUndo([...selectedIds]);
+    await onDelete([...selectedIds]);
     exitSelectMode();
   }
 
@@ -178,7 +163,6 @@ export function PlanningListView({
             </FilterPill>
             {visibleDays.map((day) => {
               const isToday = day === today;
-              const dow = new Date(day + "T12:00:00Z").getUTCDay();
               return (
                 <FilterPill
                   key={day}
@@ -187,7 +171,7 @@ export function PlanningListView({
                   marker={isToday}
                   onClick={() => setDayFilter((prev) => (prev === day ? "all" : day))}
                 >
-                  {DAY_SHORT[dow]}
+                  {weekdayShort(day)}
                 </FilterPill>
               );
             })}
@@ -249,10 +233,9 @@ export function PlanningListView({
             const dayTasks = tasks.filter((t) => occursOn(t, day));
             if (dayTasks.length === 0 && dayFilter !== "all") return null;
 
-            const dayDate = new Date(day + "T12:00:00Z");
             const isToday = day === today;
-            const dayLabel = `${DAY_SHORT[dayDate.getUTCDay()]}, ${String(dayDate.getUTCDate()).padStart(2, "0")}/${String(dayDate.getUTCMonth() + 1).padStart(2, "0")}`;
-            const dayCompleted = dayTasks.filter((t) => t.completedDates.includes(day)).length;
+            const dayLabel = `${weekdayShort(day)}, ${dayMonthLabel(day)}`;
+            const dayCompleted = completedOn(dayTasks, day);
             const dayTaskIds = dayTasks.map((t) => t.id);
             const allInDay = dayTaskIds.length > 0 && dayTaskIds.every((id) => selectedIds.has(id));
             const someInDay = dayTaskIds.some((id) => selectedIds.has(id));
@@ -280,20 +263,14 @@ export function PlanningListView({
                   ) : undefined
                 }
                 action={
-                  dayTasks.length > 0 && (
-                    <Badge tone={isToday ? "accent" : "neutral"} className="font-mono tabular-nums">
-                      {dayCompleted > 0 ? `${dayCompleted}/${dayTasks.length}` : dayTasks.length}
-                    </Badge>
-                  )
+                  <DayCountBadge completed={dayCompleted} total={dayTasks.length} today={isToday} />
                 }
               >
                 {dayTasks.length === 0 ? (
                   <p className="px-3 py-2.5 text-xs text-fg-muted">Nenhuma tarefa planejada</p>
                 ) : (
                   dayTasks.map((task) => {
-                    // A mesma leitura serve ao ▶ e ao realce: separadas, uma
-                    // linha poderia bloquear o play sem se acender.
-                    const playBlock = resolvePlayBlock(runningPlannedId, task.id);
+                    const { playBlock, execution } = playStateOf(task.id);
                     return (
                       <PlannedTaskItem
                         key={task.id}
@@ -303,14 +280,14 @@ export function PlanningListView({
                         categories={categories}
                         customFields={customFields}
                         playBlock={playBlock}
-                        execution={executionOf(playBlock, runningTask)}
+                        execution={execution}
                         tracked={day === trackedToday && trackedIds.has(task.id)}
-                        onPlay={handlePlay}
+                        onPlay={play}
                         onUpdate={update}
                         onComplete={complete}
                         onUncomplete={uncomplete}
                         onDuplicate={duplicate}
-                        onDelete={(id) => void removeWithUndo([id])}
+                        onDelete={(id) => void onDelete([id])}
                         selectMode={selectMode}
                         selected={selectedIds.has(task.id)}
                         onToggleSelect={toggleSelectTask}

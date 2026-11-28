@@ -147,6 +147,35 @@ se a expansão por dia virar pedido de quem consome a API, ela entra como campo 
     `DayFilter` de dentro da `PlanningListView`, para a casca não depender de uma visão.
   - Verificação visual pendente: o rótulo da semana passou de `truncate` a `whitespace-nowrap` no
     grupo da direita — conferir o header em janela estreita, além dos 2 modos × 4 acentos.
-  **Próximo passo:** Fase 3 — Kanban (`kanban.dc.html`): colunas por dia visível, cards, menu ⋯ e
-  clique direito iguais aos da Lista, **Planejar** no pé da coluna abrindo o `NewPlannedTaskModal`
-  com a data do dia, e arraste que muda `scheduleDate` só da tarefa de data única.
+- 2026-11-28 — **Fase 3 concluída.** `PlanningKanbanView` (grade `grid-cols-5`/`-7`, `DndContext`
+  do `@dnd-kit/core`), `KanbanColumn`, `KanbanCard` e a lógica pura do arraste em
+  `components/kanbanBoard.ts` (quem arrasta e o `title`, destino, índice de inserção). As pendências
+  da Fase 2 foram fechadas: o desfazer (`usePlannedTaskUndo`) subiu para a casca, o tipo da semana
+  é `PlannedTasksWeek` e o `DayFilter` mora em `components/planningDay.ts`, com os rótulos de dia.
+  Lista e Kanban compartilham `usePlannedPlay` (▶ e realce da execução), `usePlannedRowControls`
+  (menu ⋯, clique direito, atalhos, concluir, edição, copiar link), `PlannedRowPopups` e
+  `DayCountBadge` — o `PlannedTaskItem` passou a usá-los sem mudar comportamento. Decisões e achados:
+  - **Coluna (decisão do usuário):** casca do `SectionCard` sem alterar o primitivo (impacto
+    CRITICAL, 18 consumidores diretos). O cabeçalho do desenho — dia 600 + data mono — vai no
+    `leading`, e o contador no `action`, como na Lista. Hoje usa o tom `accent` do `SectionCard`
+    (faixa tingida), não só o texto em `accent-text` do quadro. A borda de destino vence a do tom
+    com `border-accent!`.
+  - **Concluída não arrasta** ("Concluída: desmarque para mover"): a conclusão é gravada por data, e
+    mover a tarefa a perderia calada. A recorrente/período concluída mostra o aviso do tipo.
+  - `@dnd-kit` e não DnD HTML5: o drag-drop nativo do webview do Tauri intercepta o HTML5 no
+    Windows. `PointerSensor` com `distance: 5` para o clique continuar abrindo a edição; os
+    controles do card param o `pointerdown`.
+  - O espaço tracejado fica na origem o arraste inteiro e diz "Movendo para …" só sobre outra
+    coluna; a linha de 2 px cai na posição da ordem da semana (`sort_order, created_at`), que mudar
+    a data não altera.
+  - **Divergências do desenho, a decidir na verificação visual:** o ▶ é o `PlannedPlaySlot` de 28 px
+    (o quadro desenha 20); a pausada tinge em `paused`, coerente com o `TaskRow`; o card que não
+    arrasta tem `cursor-pointer` (o clique edita); o contador da coluna de origem inclui a tarefa
+    durante o gesto; sem projeto, a segunda linha mostra só ícone e horário, ou some; o sino de
+    reunião rastreada não aparece no card.
+  - Pendência menor: o `update` do drop não tem caminho de erro — falhando, o card fica no dia de
+    origem sem aviso. É o mesmo tratamento que concluir e duplicar já têm nos hooks.
+  - Verificação visual pendente (2 modos × 4 acentos, e o arraste no Windows), somando-se à da Fase 2.
+  **Próximo passo:** Fase 4 — Alocação variante A (`alocacao.dc.html`): grade do mês, faixa de
+  resumo por projeto, períodos em lanes, data única com "+N mais", recorrentes no popover com
+  `respectCreatedAt`, e clique no dia levando à Lista filtrada naquele dia.

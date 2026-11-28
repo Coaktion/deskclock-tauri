@@ -1,9 +1,12 @@
 import { occursOn } from "@domain/utils/plannedOccurrence";
-import { PlanningListView, type DayFilter } from "@presentation/components/PlanningListView";
+import { dayMonthLabel, type DayFilter } from "@presentation/components/planningDay";
+import { PlanningKanbanView } from "@presentation/components/PlanningKanbanView";
+import { PlanningListView } from "@presentation/components/PlanningListView";
 import { Button, FilterPill, PageHeader, SegmentedControl } from "@presentation/components/ui";
 import { NewPlannedTaskModal } from "@presentation/modals/NewPlannedTaskModal";
 import { useCategories } from "@presentation/hooks/useCategories";
 import { usePlannedTasksForWeek } from "@presentation/hooks/usePlannedTasks";
+import { usePlannedTaskUndo } from "@presentation/hooks/usePlannedTaskUndo";
 import { usePlanningView } from "@presentation/hooks/usePlanningView";
 import { useProjects } from "@presentation/hooks/useProjects";
 import { useTour } from "@presentation/hooks/useTour";
@@ -20,11 +23,6 @@ const VIEW_OPTIONS: readonly { value: PlanningView; label: string }[] = [
   { value: "kanban", label: "Kanban" },
   { value: "allocation", label: "Alocação" },
 ];
-
-/** `AAAA-MM-DD` → `DD/MM`. */
-function dayMonthLabel(dateISO: string): string {
-  return `${dateISO.slice(8, 10)}/${dateISO.slice(5, 7)}`;
-}
 
 function getWeekBounds(
   offset: number,
@@ -58,7 +56,8 @@ export function WeekPlanningView() {
   const { view, setView } = usePlanningView();
   const [weekOffset, setWeekOffset] = useState(0);
   const [dayFilter, setDayFilter] = useState<DayFilter>("all");
-  const [creating, setCreating] = useState(false);
+  // A data com que o modal de nova tarefa abre; `null` é fechado.
+  const [creatingDate, setCreatingDate] = useState<string | null>(null);
   const { start, end, label } = getWeekBounds(weekOffset, weekStartsOn);
   const days = getDaysOfWeek(start);
   const today = todayISO();
@@ -67,6 +66,9 @@ export function WeekPlanningView() {
   const { categories } = useCategories();
   const week = usePlannedTasksForWeek(start, end);
   const { tasks } = week;
+  // Na casca porque as duas visões excluem, e o desfazer é um só: o Ctrl+Z e o
+  // toast não podem depender de qual visão está montada.
+  const { removeWithUndo } = usePlannedTaskUndo(week.syncAfterMutation);
 
   // Sábado e domingo só aparecem com "Exibir fim de semana" ligada. Desligada —
   // o padrão —, a tarefa recorrente gravada no fim de semana continua no banco
@@ -161,7 +163,11 @@ export function WeekPlanningView() {
             {/* Na Lista quem cria é a coluna da esquerda; fora dela a coluna some
                 (decisão 6 da spec) e a criação vai para o modal. */}
             {view !== "list" && (
-              <Button variant="primary" icon={<Plus size={14} />} onClick={() => setCreating(true)}>
+              <Button
+                variant="primary"
+                icon={<Plus size={14} />}
+                onClick={() => setCreatingDate(today)}
+              >
                 Nova tarefa
               </Button>
             )}
@@ -180,23 +186,32 @@ export function WeekPlanningView() {
           projects={projects}
           categories={categories}
           week={week}
+          onDelete={removeWithUndo}
+        />
+      ) : view === "kanban" ? (
+        <PlanningKanbanView
+          visibleDays={visibleDays}
+          today={today}
+          projects={projects}
+          categories={categories}
+          week={week}
+          onDelete={removeWithUndo}
+          onPlan={setCreatingDate}
         />
       ) : (
-        // Provisório: o Kanban e a Alocação entram nas fases 3 e 4.
+        // Provisório: a Alocação entra na fase 4.
         <div className="flex-1 min-h-0 flex items-center justify-center">
-          <p className="text-sm text-fg-muted">
-            {view === "kanban" ? "Kanban — em construção" : "Alocação — em construção"}
-          </p>
+          <p className="text-sm text-fg-muted">Alocação — em construção</p>
         </div>
       )}
 
-      {creating && (
+      {creatingDate !== null && (
         <NewPlannedTaskModal
           projects={projects}
           categories={categories}
-          defaultDate={today}
+          defaultDate={creatingDate}
           onSubmit={week.create}
-          onClose={() => setCreating(false)}
+          onClose={() => setCreatingDate(null)}
         />
       )}
     </div>
