@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.6.0](https://github.com/Coaktion/deskclock-tauri/compare/v2.5.0...v2.6.0) (2026-11-28)
+
+
+### Features
+
+* **planejamento:** a tela ganhou três visões, escolhidas no alternador ao lado do título: Lista (a de sempre), Kanban e Alocação. A visão escolhida fica salva para a próxima vez
+* **planejamento:** no Kanban, a semana vira colunas, uma por dia, e arrastar um cartão para outra coluna muda o dia da tarefa. Só a tarefa de data única arrasta: recorrente, período e tarefa concluída dizem o motivo ao passar o cursor
+* **planejamento:** na Alocação, o mês inteiro aparece numa grade, com os períodos em faixas na cor do projeto, as tarefas de data única listadas e as recorrentes num contador que abre a lista do dia. Clicar no número de um dia abre a Lista naquele dia
+* **planejamento:** acima da grade da Alocação, "Dias planejados no mês" mostra em quantos dias do mês cada projeto tem tarefa planejada
+* **planejamento:** no Kanban e na Alocação, "Nova tarefa" abre o formulário num modal, e o "Planejar" no pé de cada coluna do Kanban já traz a data daquele dia
+
 ## [2.5.0](https://github.com/Coaktion/deskclock-tauri/compare/v2.4.1...v2.5.0) (2026-11-27)
 
 
