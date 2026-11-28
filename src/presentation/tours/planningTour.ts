@@ -4,9 +4,19 @@ export const planningTourSteps: DriveStep[] = [
   {
     element: '[data-tour="planning-header"]',
     popover: {
-      title: "Visão semanal",
+      title: "Planejamento",
       description:
-        "Navegue entre semanas com as setas. A pílula 'Semana atual' fica acesa quando você está na semana de hoje e traz você de volta a ela de qualquer outra. O contador à direita mostra quantas tarefas já foram concluídas na semana.",
+        "As setas navegam pela semana — ou pelo mês, na Alocação. A pílula 'Semana atual' ('Mês atual' na Alocação) fica acesa quando você está no período de hoje e traz você de volta a ele de qualquer outro. O contador mostra quantas tarefas da semana já foram concluídas. Fora da Lista, o botão 'Nova tarefa' abre o formulário num modal.",
+      side: "bottom",
+      align: "start",
+    },
+  },
+  {
+    element: '[data-tour="planning-views"]',
+    popover: {
+      title: "Três visões",
+      description:
+        "Lista: o formulário à esquerda e a semana em cartões por dia. Kanban: a semana em colunas — arrastar um cartão muda o dia da tarefa de data única, e 'Nova tarefa' e 'Planejar' abrem o formulário num modal. Alocação: o mês em grade, com os períodos como faixas e as recorrentes num contador; clicar no número de um dia abre a Lista naquele dia. A visão escolhida fica salva.",
       side: "bottom",
       align: "start",
     },

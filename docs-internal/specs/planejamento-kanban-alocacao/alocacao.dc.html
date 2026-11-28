@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Planejamento — Alocação (variante A)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.app{--canvas:oklch(0.13 0.028 262);--surface:oklch(0.185 0.031 264);--raised:oklch(0.21 0.034 265);--bs:oklch(0.26 0.033 257);--border:oklch(0.3 0.033 257);--fg:oklch(0.97 0.003 264);--fg2:oklch(0.75 0.02 261);--fgm:oklch(0.6 0.02 264);--accent:oklch(0.62 0.19 var(--h));--accent-text:oklch(0.72 0.15 var(--h));--p1:oklch(0.62 0.158 253.9);--p2:oklch(0.5 0.169 36.3);--p3:oklch(0.636 0.17 133.1);--p4:oklch(0.672 0.17 340.7);--p7:oklch(0.66 0.142 66);--shadow:0 18px 44px -12px oklch(0 0 0 / 0.85)}
+.app[data-mode="claro"]{--canvas:oklch(0.985 0.002 248);--surface:#ffffff;--raised:oklch(0.967 0.003 265);--bs:oklch(0.93 0.005 264);--border:oklch(0.9 0.006 264);--fg:oklch(0.21 0.034 265);--fg2:oklch(0.446 0.03 257);--fgm:oklch(0.551 0.018 264);--accent:oklch(0.55 0.2 var(--h));--accent-text:oklch(0.5 0.19 var(--h));--shadow:0 18px 44px -12px oklch(0.55 0.02 264 / 0.28)}
+.app{width:1100px;height:700px;display:flex;background:var(--canvas);color:var(--fg);font-family:"Source Sans 3",system-ui,sans-serif;font-size:12.25px;line-height:1.35;overflow:hidden}
+.app *{box-sizing:border-box}
+.mono{font-family:"Source Code Pro",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.side{width:68px;flex:none;background:var(--surface);border-right:1px solid var(--bs);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:4px}
+.nav{all:unset;cursor:pointer;width:56px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:8px;color:var(--fgm);font-size:9px;font-weight:500;line-height:1}
+.nav.on{color:var(--accent-text);background:color-mix(in oklch,var(--accent) 12%,transparent)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.hdr{height:56px;flex:none;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--bs)}
+.title{font-size:20px;font-weight:600;flex:none}
+.seg{display:inline-flex;padding:2px;gap:2px;background:var(--raised);border:1px solid var(--bs);border-radius:8px;margin-left:8px}
+.seg button{all:unset;cursor:pointer;padding:4px 10px;border-radius:6px;font-weight:500;color:var(--fg2)}
+.seg button.on{background:var(--surface);color:var(--fg);box-shadow:0 0 0 1px var(--border)}
+.navgrp{margin-left:auto;display:flex;align-items:center;gap:6px}
+.ib{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--fgm)}
+.range{font-weight:500;min-width:128px;text-align:center}
+.pill{all:unset;cursor:pointer;padding:4px 10px;border-radius:999px;font-weight:500;border:1px solid var(--border);color:var(--fg2)}
+.pill.on{background:color-mix(in oklch,var(--accent) 15%,transparent);border-color:color-mix(in oklch,var(--accent) 40%,transparent);color:var(--accent-text)}
+.rail{width:52px;flex:none;border-left:1px solid var(--bs);background:var(--surface);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:10px}
+.rail span{width:28px;height:28px;border-radius:8px;background:var(--raised);border:1px solid var(--bs)}
+.body{flex:1;min-height:0;padding:16px 20px 20px;display:flex;flex-direction:column;gap:12px}
+.sum{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sum .ov{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--fgm);margin-right:4px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;border:1px solid var(--bs);background:var(--surface)}
+.chip .n{font-size:11px;color:var(--fg2)}
+.dot{width:6px;height:6px;border-radius:999px;flex:none}
+.cal{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--bs);border-radius:12px}
+.wd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--surface);border-bottom:1px solid var(--bs);border-radius:12px 12px 0 0}
+.wd span{padding:6px 10px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--fgm)}
+.weeks{flex:1;min-height:0;display:grid;grid-template-rows:repeat(6,minmax(0,1fr))}
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--bs);min-height:0;position:relative}
+.week:last-child{border-bottom:0}
+.bg{border-right:1px solid var(--bs)}
+.bg:nth-child(5){border-right:0}
+.bg.out{background:color-mix(in oklch,var(--surface) 55%,transparent)}
+.num{all:unset;cursor:pointer;justify-self:start;margin:4px 0 2px 6px;padding:1px 5px;border-radius:999px;font-size:11px;color:var(--fg2);position:relative;z-index:1}
+.num.out{color:var(--fgm)}
+.num.today{background:var(--accent);color:#fff;font-weight:500}
+.bar{margin:1px 4px;height:16px;border-radius:6px;padding:0 6px;display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:500;overflow:hidden;white-space:nowrap;position:relative;z-index:1;min-width:0}
+.bar.cl{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
+.bar.cr{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
+.bar.dim{opacity:.55}
+.items{min-height:0;padding:2px 6px 4px;display:flex;flex-direction:column;gap:0;position:relative;z-index:2}
+.items.dim{opacity:.55}
+.it{display:flex;align-items:center;gap:6px;height:15px;font-size:10.5px;min-width:0;color:var(--fg)}
+.it .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.it.done .t{color:var(--fgm);text-decoration:line-through}
+.it.miss .t{color:var(--fg)}
+.it .ck{flex:none;color:var(--fgm)}
+.it.rec .t{color:var(--fgm)}
+.it.rec{opacity:.75}
+.foot{display:flex;gap:6px;align-items:center;height:15px;margin-top:auto;font-size:11px;position:relative}
+.lnk{all:unset;cursor:pointer;color:var(--accent-text);font-weight:500;display:inline-flex;align-items:center;gap:3px}
+.more{color:var(--fgm)}
+.pop{position:absolute;left:-4px;bottom:20px;width:208px;background:var(--raised);border:1px solid var(--bs);border-radius:8px;box-shadow:var(--shadow);padding:8px 10px;z-index:10;display:flex;flex-direction:column;gap:6px}
+.pop .ov{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--fgm)}
+.pop .pi{display:flex;align-items:center;gap:6px;font-size:12.25px;color:var(--fg)}
+.pop .pi .pp{margin-left:auto;font-size:10.5px;color:var(--fgm)}
+.newbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;background:var(--accent);color:#fff;font-weight:500;margin-left:6px}
+</style>
+</helmet>
+<div class="app" data-mode="{{mode}}" style="--h: {{hue}}">
+  <nav class="side" aria-label="Navegação">
+    <button class="nav" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Tarefas</button>
+    <button class="nav on" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Planejar</button>
+    <button class="nav" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Lançar</button>
+    <button class="nav" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>Histórico</button>
+    <button class="nav" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>Dados</button>
+    <button class="nav" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Ajustes</button>
+  </nav>
+  <main class="main">
+    <header class="hdr">
+      <span class="title">Planejamento</span>
+      <div class="seg" role="group" aria-label="Visão">
+        <button type="button">Lista</button>
+        <button type="button">Kanban</button>
+        <button type="button" class="on">Alocação</button>
+      </div>
+      <div class="navgrp">
+        <button class="ib" type="button" aria-label="Mês anterior"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <span class="range">Novembro de 2026</span>
+        <button class="ib" type="button" aria-label="Próximo mês"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button class="pill on" type="button">Mês atual</button>
+        <button class="newbtn" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Nova tarefa</button>
+      </div>
+    </header>
+    <div class="body">
+      <div class="sum">
+        <span class="ov">Dias planejados no mês</span>
+        <sc-for list="{{summary}}" as="s" hint-placeholder-count="5">
+          <span class="chip"><span class="dot" style="background: {{s.color}}"></span>{{s.name}}<span class="n mono">{{s.days}}</span></span>
+        </sc-for>
+      </div>
+      <div class="cal">
+        <div class="wd"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span></div>
+        <div class="weeks">
+          <sc-for list="{{weeks}}" as="w" hint-placeholder-count="6">
+            <div class="week" style="grid-template-rows: {{w.rows}}">
+              <sc-for list="{{w.cells}}" as="c" hint-placeholder-count="5">
+                <div class="{{c.bgCls}}" style="{{c.bgStyle}}"></div>
+              </sc-for>
+              <sc-for list="{{w.cells}}" as="c" hint-placeholder-count="5">
+                <button class="{{c.numCls}}" type="button" style="{{c.numStyle}}" title="Ver o dia na lista">{{c.num}}</button>
+              </sc-for>
+              <sc-for list="{{w.bars}}" as="b" hint-placeholder-count="1">
+                <div class="{{b.cls}}" style="{{b.style}}" title="Período"><span class="dot" style="background: {{b.color}}"></span>{{b.name}}</div>
+              </sc-for>
+              <sc-for list="{{w.cells}}" as="c" hint-placeholder-count="5">
+                <div class="{{c.itemsCls}}" style="{{c.itemsStyle}}">
+                  <sc-for list="{{c.items}}" as="i" hint-placeholder-count="2">
+                    <div class="{{i.cls}}">
+                      <span class="dot" style="background: {{i.color}}"></span>
+                      <span class="t">{{i.name}}</span>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{c.hasFoot}}" hint-placeholder-val="{{ false }}">
+                    <div class="foot">
+                      <sc-if value="{{c.hasMore}}" hint-placeholder-val="{{ false }}"><span class="more mono">+{{c.moreCount}} mais</span></sc-if>
+                      <sc-if value="{{c.hasRec}}" hint-placeholder-val="{{ false }}">
+                        <button class="lnk" type="button" onClick="{{c.toggle}}" aria-expanded="{{c.open}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>{{c.recLabel}}</button>
+                      </sc-if>
+                      <sc-if value="{{c.open}}" hint-placeholder-val="{{ false }}">
+                        <div class="pop" role="dialog" aria-label="Recorrentes do dia">
+                          <span class="ov">Recorrentes · {{c.dayLabel}}</span>
+                          <sc-for list="{{c.recs}}" as="r" hint-placeholder-count="2">
+                            <div class="pi"><span class="dot" style="background: {{r.color}}"></span>{{r.name}}<span class="pp">{{r.project}}</span></div>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </main>
+  <aside class="rail" aria-label="Integrações"><span></span><span></span><span></span><span></span></aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"modo":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"acento":{"editor":"enum","options":["azul","verde","roxo","ambar"],"default":"azul"},"$preview":{"width":1100,"height":700}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { open: '2026-11-25' };
+  }
+  renderVals() {
+    const VARIANT = 'A';
+    const HUES = { azul: 258, verde: 155, roxo: 300, ambar: 45 };
+    const TODAY = '2026-11-27';
+    const MONTH = '2026-11';
+    const ROW_H = 88;
+    const P = {
+      portal: ['Portal interno', 'var(--p1)'],
+      app: ['App mobile', 'var(--p4)'],
+      infra: ['Infra', 'var(--p3)'],
+      com: ['Comercial', 'var(--p7)'],
+      int: ['Interno', 'var(--p2)']
+    };
+    const REC = [
+      { name: 'Daily', p: 'int', days: [1, 2, 3, 4, 5], from: '2026-09-01' },
+      { name: 'Reunião semanal', p: 'com', days: [1], from: '2026-10-01' },
+      { name: 'Revisar PRs', p: 'portal', days: [2, 4], from: '2026-11-09' }
+    ];
+    const PER = [
+      { name: 'Sprint de onboarding', p: 'app', s: '2026-11-09', e: '2026-11-13' },
+      { name: 'Auditoria de acessos', p: 'infra', s: '2026-11-18', e: '2026-11-24' },
+      { name: 'Migração do banco', p: 'infra', s: '2026-11-23', e: '2026-11-27' },
+      { name: 'Homologação', p: 'portal', s: '2026-12-01', e: '2026-12-04' }
+    ];
+    const ONE = [
+      ['2026-10-28', 'Planejamento trimestral', 'com', true],
+      ['2026-11-03', 'Especificar relatórios', 'portal', true],
+      ['2026-11-04', 'Corrigir login social', 'app', true],
+      ['2026-11-05', 'Apresentação de resultados', 'com', true],
+      ['2026-11-06', 'Atualizar dependências', 'infra', true],
+      ['2026-11-10', 'Revisão de arquitetura', 'portal', true],
+      ['2026-11-11', 'Testes de carga', 'infra', true],
+      ['2026-11-12', 'Publicar versão 3.2', 'app', false],
+      ['2026-11-16', 'Proposta de renovação', 'com', true],
+      ['2026-11-17', 'Ajustar dashboard', 'portal', false],
+      ['2026-11-19', 'Treinamento do time', 'int', true],
+      ['2026-11-20', 'Retrospectiva', 'int', true],
+      ['2026-11-23', 'Especificar tela de login', 'portal', true],
+      ['2026-11-23', 'Reunião de kickoff', 'com', true],
+      ['2026-11-24', 'Corrigir bug do upload', 'app', true],
+      ['2026-11-25', 'Deploy de homologação', 'infra', true],
+      ['2026-11-26', 'Testes de regressão', 'app', false],
+      ['2026-11-26', '1:1 com gestor', 'int', true],
+      ['2026-11-27', 'Retrospectiva', 'int', false],
+      ['2026-11-27', 'Proposta comercial', 'com', false],
+      ['2026-11-27', 'Documentar API', 'portal', false],
+      ['2026-11-30', 'Planejar dezembro', 'int', false],
+      ['2026-12-02', 'Publicar versão 3.3', 'app', false],
+      ['2026-12-03', 'Treinamento de vendas', 'com', false]
+    ];
+    const DOW = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    const iso = (d) => d.toISOString().slice(0, 10);
+    const addDays = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+    const dow = (s) => new Date(s + 'T12:00:00Z').getUTCDay();
+    const recsOn = (date) => REC.filter((r) => date >= r.from && r.days.indexOf(dow(date)) >= 0);
+    const days = {};
+    const weeks = [];
+    for (let w = 0; w < 6; w++) {
+      const start = addDays('2026-10-26', w * 7);
+      const dates = [0, 1, 2, 3, 4].map((i) => addDays(start, i));
+      const end = dates[4];
+      const lanes = [];
+      const bars = [];
+      PER.filter((x) => x.s <= end && x.e >= start).forEach((x) => {
+        const sc = Math.max(0, dates.findIndex((d) => d >= x.s));
+        let ec = 4;
+        for (let i = 4; i >= 0; i--) { if (dates[i] <= x.e) { ec = i; break; } }
+        let lane = lanes.findIndex((last) => last < sc);
+        if (lane < 0) { lane = lanes.length; lanes.push(ec); } else { lanes[lane] = ec; }
+        const cls = ['bar'];
+        if (x.s < start) cls.push('cl');
+        if (x.e > end) cls.push('cr');
+        if (dates[sc].slice(0, 7) !== MONTH && dates[ec].slice(0, 7) !== MONTH) cls.push('dim');
+        bars.push({
+          name: x.name, color: P[x.p][1], cls: cls.join(' '),
+          style: 'grid-column: ' + (sc + 1) + ' / ' + (ec + 2) + '; grid-row: ' + (2 + lane) + '; background: color-mix(in oklch, ' + P[x.p][1] + ' 24%, transparent)'
+        });
+      });
+      const nL = lanes.length;
+      const rows = 'auto ' + '18px '.repeat(nL) + 'minmax(0, 1fr)';
+      const cells = dates.map((date, i) => {
+        const out = date.slice(0, 7) !== MONTH;
+        const past = date < TODAY;
+        const ones = ONE.filter((o) => o[0] === date).map((o) => ({
+          name: o[1], color: P[o[2]][1],
+          cls: 'it' + (past && o[3] ? ' done' : '')
+        }));
+        const recs = recsOn(date).map((r) => ({ name: r.name, color: P[r.p][1], project: P[r.p][0] }));
+        PER.filter((x) => date >= x.s && date <= x.e).concat(ONE.filter((o) => o[0] === date).map((o) => ({ p: o[2] }))).concat(recsOn(date)).forEach((x) => {
+          if (!out) { days[x.p] = days[x.p] || {}; days[x.p][date] = true; }
+        });
+        let list = ones;
+        if (VARIANT === 'B') {
+          list = ones.concat(recs.map((r) => ({ name: r.name, color: r.color, cls: 'it rec' })));
+        }
+        const avail = Math.max(1, Math.floor((ROW_H - 22 - 18 * nL) / 15));
+        const hasRec = VARIANT === 'A' && recs.length > 0;
+        let lines = avail - (hasRec ? 1 : 0);
+        let shown = list;
+        let moreCount = 0;
+        if (list.length > lines) {
+          if (!hasRec) lines = avail - 1;
+          lines = Math.max(0, lines);
+          shown = list.slice(0, lines);
+          moreCount = list.length - lines;
+        }
+        const d = new Date(date + 'T12:00:00Z');
+        const dayLabel = DOW[d.getUTCDay()] + ' ' + date.slice(8, 10) + '/' + date.slice(5, 7);
+        return {
+          key: date,
+          num: String(d.getUTCDate()),
+          bgCls: 'bg' + (out ? ' out' : ''),
+          bgStyle: 'grid-column: ' + (i + 1) + '; grid-row: 1 / -1',
+          numCls: 'num mono' + (out ? ' out' : '') + (date === TODAY ? ' today' : ''),
+          numStyle: 'grid-column: ' + (i + 1) + '; grid-row: 1',
+          itemsCls: 'items' + (out ? ' dim' : ''),
+          itemsStyle: 'grid-column: ' + (i + 1) + '; grid-row: ' + (2 + nL),
+          items: shown,
+          hasMore: moreCount > 0, moreCount,
+          hasRec, recs,
+          recLabel: recs.length + (recs.length === 1 ? ' recorrente' : ' recorrentes'),
+          hasFoot: moreCount > 0 || hasRec,
+          dayLabel,
+          open: this.state.open === date,
+          toggle: () => this.setState({ open: this.state.open === date ? null : date })
+        };
+      });
+      weeks.push({ rows, bars, cells });
+    }
+    const summary = Object.keys(P).map((k) => ({
+      name: P[k][0], color: P[k][1], days: Object.keys(days[k] || {}).length
+    })).sort((a, b) => b.days - a.days);
+    return {
+      mode: this.props.modo ?? 'escuro',
+      hue: HUES[this.props.acento ?? 'azul'],
+      weeks, summary
+    };
+  }
+}
+</script>
+</body>
+</html>

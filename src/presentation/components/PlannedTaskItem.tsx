@@ -1,29 +1,21 @@
-import { useState } from "react";
 import { RefreshCw } from "lucide-react";
-import type { PlannedTask, PlannedTaskAction, ScheduleType } from "@domain/entities/PlannedTask";
+import type { PlannedTask } from "@domain/entities/PlannedTask";
 import type { Project } from "@domain/entities/Project";
 import type { Category } from "@domain/entities/Category";
 import type { CustomField } from "@domain/entities/CustomField";
-import type { UUID } from "@shared/types";
-import {
-  EditPlannedTaskModal,
-  type EditPlannedTaskInput,
-} from "@presentation/modals/EditPlannedTaskModal";
+import type { EditPlannedTaskInput } from "@presentation/modals/EditPlannedTaskModal";
 import { selectionBoxClass } from "@presentation/components/selectionStyles";
 import {
   CompleteToggle,
-  Menu,
   RowMenuTrigger,
   TaskRow,
   type RowExecution,
 } from "@presentation/components/ui";
 import { PlannedPlaySlot } from "@presentation/components/PlannedPlaySlot";
-import { copyPlannedTaskLink } from "@presentation/components/plannedShareLink";
+import { PlannedRowPopups } from "@presentation/components/PlannedRowPopups";
 import { TrackedMeetingMark } from "@presentation/components/TrackedMeetingMark";
-import { isPlayBlocked, type PlayBlock } from "@presentation/components/playAction";
-import { PLANNED_ROW_KEYS } from "@presentation/components/plannedRowKey";
-import { rowKeyDownHandler } from "@presentation/components/rowKey";
-import { usePlannedRowMenu } from "@presentation/hooks/usePlannedRowMenu";
+import type { PlayBlock } from "@presentation/components/playAction";
+import { usePlannedRowControls } from "@presentation/hooks/usePlannedRowControls";
 import { getProjectColor } from "@shared/utils/projectColor";
 
 interface PlannedTaskItemProps {
@@ -48,21 +40,7 @@ interface PlannedTaskItemProps {
   /** true quando o rastreamento automático está acompanhando esta reunião para notificar. */
   tracked?: boolean;
   onPlay: (task: PlannedTask) => void;
-  onUpdate: (
-    id: string,
-    input: {
-      name?: string;
-      projectId?: UUID | null;
-      categoryId?: UUID | null;
-      billable?: boolean;
-      scheduleType?: ScheduleType;
-      scheduleDate?: string | null;
-      recurringDays?: number[] | null;
-      periodStart?: string | null;
-      periodEnd?: string | null;
-      actions?: PlannedTaskAction[];
-    }
-  ) => Promise<void>;
+  onUpdate: (id: string, input: EditPlannedTaskInput) => Promise<void>;
   onComplete: (id: string, date: string) => void;
   onUncomplete: (id: string, date: string) => void;
   onDuplicate: (id: string) => void;
@@ -91,41 +69,23 @@ export function PlannedTaskItem({
   selected = false,
   onToggleSelect,
 }: PlannedTaskItemProps) {
-  const isCompleted = task.completedDates.includes(dateISO);
   const project = projects.find((p) => p.id === task.projectId);
   const category = categories.find((c) => c.id === task.categoryId);
-  const [showModal, setShowModal] = useState(false);
-  const canPlay = !isCompleted && !isPlayBlocked(playBlock);
-  const menu = usePlannedRowMenu({
-    onEdit: () => setShowModal(true),
-    onDuplicate: () => onDuplicate(task.id),
-    onCopyLink: () => void handleShare(),
-    onDelete: () => onDelete(task.id),
-    actions: task.actions,
+  const controls = usePlannedRowControls({
+    task,
+    dateISO,
+    projects,
+    categories,
+    customFields,
+    playBlock,
+    onPlay,
+    onComplete,
+    onUncomplete,
+    onDuplicate,
+    onDelete,
     disabled: selectMode,
   });
-
-  async function handleSave(id: string, input: EditPlannedTaskInput) {
-    await onUpdate(id, input);
-  }
-
-  const handleShare = () => copyPlannedTaskLink(task, projects, categories, customFields);
-
-  function toggleComplete() {
-    if (isCompleted) onUncomplete(task.id, dateISO);
-    else onComplete(task.id, dateISO);
-  }
-
-  const handleKeyDown = rowKeyDownHandler(PLANNED_ROW_KEYS, {
-    play: () => {
-      if (canPlay) onPlay(task);
-    },
-    toggleComplete,
-    edit: () => setShowModal(true),
-    duplicate: () => onDuplicate(task.id),
-    copyLink: () => void handleShare(),
-    delete: () => onDelete(task.id),
-  });
+  const { isCompleted, menu } = controls;
 
   /*
    * O ⚡ saiu da linha (H1) e a ação virou seção do menu: a guarda não olha
@@ -172,13 +132,13 @@ export function PlannedTaskItem({
               className={selectionBoxClass}
             />
           ) : (
-            <CompleteToggle completed={isCompleted} onToggle={toggleComplete} />
+            <CompleteToggle completed={isCompleted} onToggle={controls.toggleComplete} />
           )
         }
         selected={selected}
-        onClick={selectMode ? () => onToggleSelect?.(task.id) : () => setShowModal(true)}
+        onClick={selectMode ? () => onToggleSelect?.(task.id) : controls.openEdit}
         onContextMenu={selectMode ? undefined : menu.openAtPointer}
-        onKeyDown={selectMode ? undefined : handleKeyDown}
+        onKeyDown={selectMode ? undefined : controls.handleKeyDown}
         /* Sempre visível e antes do chip (H2): escondido no repouso, ele era um
            alvo que só aparecia depois de o cursor já estar sobre a linha. */
         actions={!selectMode && <RowMenuTrigger menu={menu} />}
@@ -188,30 +148,20 @@ export function PlannedTaskItem({
         trailing={
           <PlannedPlaySlot
             playBlock={playBlock}
-            onPlay={() => onPlay(task)}
+            onPlay={controls.play}
             empty={selectMode || isCompleted}
           />
         }
       />
 
-      {!selectMode && (
-        <Menu
-          anchor={menu.anchor}
-          items={menu.items}
-          onClose={menu.close}
-          label="Ações da tarefa"
-        />
-      )}
-
-      {showModal && !selectMode && (
-        <EditPlannedTaskModal
-          task={task}
-          projects={projects}
-          categories={categories}
-          onSave={handleSave}
-          onClose={() => setShowModal(false)}
-        />
-      )}
+      <PlannedRowPopups
+        controls={controls}
+        task={task}
+        projects={projects}
+        categories={categories}
+        onUpdate={onUpdate}
+        disabled={selectMode}
+      />
     </>
   );
 }

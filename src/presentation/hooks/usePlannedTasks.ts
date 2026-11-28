@@ -157,7 +157,10 @@ export function usePlannedTasksForDate(dateISO: string) {
   return usePlannedTasksSynced(loadFn);
 }
 
-export function usePlannedTasksForWeek(startISO: string, endISO: string) {
+/** As planejadas da semana navegada e as mutações sobre elas — o que a casca do Planejamento entrega às visões. */
+export type PlannedTasksWeek = ReturnType<typeof usePlannedTasksSynced>;
+
+export function usePlannedTasksForWeek(startISO: string, endISO: string): PlannedTasksWeek {
   const workspaceId = useActiveWorkspaceId();
   const loadFn = useCallback(
     (repo: IPlannedTaskRepository) => getPlannedTasksForWeek(repo, startISO, endISO, workspaceId),

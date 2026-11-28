@@ -70,6 +70,15 @@ export type RetroactiveEntryMode = "form" | "ai";
 /** O formulário — o comportamento de antes das abas. */
 export const DEFAULT_RETROACTIVE_ENTRY_MODE: RetroactiveEntryMode = "form";
 
+/**
+ * Visão do Planejamento (`docs-internal/specs/planejamento-kanban-alocacao.md`):
+ * a lista da semana, o quadro por dia ou a grade do mês.
+ */
+export type PlanningView = "list" | "kanban" | "allocation";
+
+/** A Lista — a tela de antes do alternador. */
+export const DEFAULT_PLANNING_VIEW: PlanningView = "list";
+
 export interface AppConfig extends IntegrationWorkspaceConfig {
   // Geral
   setupCompleted: boolean;
@@ -86,6 +95,12 @@ export interface AppConfig extends IntegrationWorkspaceConfig {
    */
   planningFormCollapsed: boolean;
   retroactiveFormCollapsed: boolean;
+  /**
+   * Visão escolhida no alternador do Planejamento. Memorizada como o recolhido:
+   * quem planeja pelo Kanban quer reabrir no Kanban. O controle é o próprio
+   * alternador, não Configurações.
+   */
+  planningView: PlanningView;
   /**
    * Largura arrastada de cada coluna de entrada, em px. Chave separada do
    * recolhido de propósito: é o que faz a coluna reabrir na largura em que
