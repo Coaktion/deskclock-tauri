@@ -223,3 +223,9 @@ inofensiva.
 
 **Concluído (2026-11-27):** verificação visual e ida e volta na UI aprovadas pelo usuário; merge
 `--no-ff` em develop e main e release gerada (ver `CHANGELOG.md`).
+
+**Limpeza pós-release (2026-11-27):** o comentário de `ExportPeriod.workspaceId`
+(`GenerateTaskExport.ts`) e o nome de um teste ainda diziam que o modal exporta todos os
+workspaces, o que deixou de valer no 137f49d. Corrigido na branch `chore/export-workspace-comment`
+(saída da develop, só local). **Próximo passo:** merge `--no-ff` dela em develop; a dívida acima
+continua aberta.
