@@ -47,3 +47,12 @@ export function dayCounterLabel(completed: number, total: number): string | null
 export function completedOn(tasks: readonly PlannedTask[], dateISO: string): number {
   return tasks.filter((t) => t.completedDates.includes(dateISO)).length;
 }
+
+/**
+ * A classe de grade para os dias visíveis da semana (5 ou 7). Literal porque o
+ * Tailwind lê a classe no código-fonte, e `grid-cols-${n}` montada não geraria
+ * utilitário nenhum.
+ */
+export function dayGridColumns(dayCount: number): string {
+  return dayCount === 5 ? "grid-cols-5" : "grid-cols-7";
+}

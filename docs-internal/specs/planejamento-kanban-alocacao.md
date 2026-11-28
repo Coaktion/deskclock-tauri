@@ -176,6 +176,45 @@ se a expansão por dia virar pedido de quem consome a API, ela entra como campo 
   - Pendência menor: o `update` do drop não tem caminho de erro — falhando, o card fica no dia de
     origem sem aviso. É o mesmo tratamento que concluir e duplicar já têm nos hooks.
   - Verificação visual pendente (2 modos × 4 acentos, e o arraste no Windows), somando-se à da Fase 2.
-  **Próximo passo:** Fase 4 — Alocação variante A (`alocacao.dc.html`): grade do mês, faixa de
-  resumo por projeto, períodos em lanes, data única com "+N mais", recorrentes no popover com
-  `respectCreatedAt`, e clique no dia levando à Lista filtrada naquele dia.
+- 2026-11-28 — **Fase 4 concluída.** `PlanningAllocationView` (faixa de resumo + grade),
+  `AllocationWeekRow` (uma semana: fundo, número, faixas, itens e rodapé), `RecurringDayLink` (o
+  "↻ N recorrentes" e o popover) e as contas puras em `components/allocationGrid.ts` (grade do mês,
+  `shiftMonth`/`monthLabel`, `weekOffsetOf`, faixas em lanes, resumo por projeto, capacidade da
+  célula). `useElementHeight` mede a altura real de cada semana — é ela que decide o "+N mais". O
+  `grid-cols-5`/`-7` virou `dayGridColumns` em `planningDay.ts` (eram três cópias). Decisões e achados:
+  - **A Alocação carrega o próprio intervalo** (`usePlannedTasksForWeek(grid.start, grid.end)`, que
+    aceita qualquer intervalo), então só busca o mês com a visão montada. A casca segue carregando a
+    semana para o contador e o modal; a criação pelo **Nova tarefa** recarrega a Alocação pelo evento
+    `PLANNED_TASKS_CHANGED` — **conferir no app** que o `emit` chega ao `listen` da própria janela.
+  - **Navegação por mês** com `monthOffset` próprio: trocar de visão não faz uma perder o lugar da
+    outra. Clicar no número do dia muda para a Lista, ajusta o `weekOffset` (`weekOffsetOf`) e põe o
+    filtro no dia, sem passar pelo `goToWeek`, que zeraria o filtro. As setas ganharam nome acessível.
+  - **Só leitura:** itens e faixas não editam nem arrastam (YAGNI); editar é na Lista e no Kanban.
+  - Semana entra na grade se **qualquer** dos sete dias é do mês, mesmo oculto — novembro de 2026 em
+    dias úteis começa com uma linha toda de outubro, como no desenho. Faixa que começa em dia oculto
+    perde o raio da esquerda (critério do desenho).
+  - **Resumo:** planejada sem projeto (ou com projeto excluído) não entra; sem nenhum, a faixa diz
+    "Nenhuma tarefa com projeto neste mês" — estado que o desenho não tem.
+  - **Popover:** um aberto por vez; fecha com clique fora e com ESC, consumido **e parado**
+    (`stopPropagation`) na captura da `window` — o `data-modal-open` sozinho não segura o
+    `useGlobalShortcuts`, porque o React desmonta o painel num microtask antes de o evento chegar ao
+    `document` e a janela do app sumia (achado do reviewer; é o mesmo motivo do `Menu`). O atributo
+    fica como segunda guarda e suspende o Ctrl+Z enquanto aberto, como qualquer menu. Na última
+    coluna abre para a esquerda. O dia fora do mês esmaece cada peça, não a célula — na célula o
+    popover herdaria a opacidade. O clique-fora repete ~6 linhas do `useAnchoredPanel` (que é portal
+    e abre para baixo): extrair um `useDismissOnOutsideClick` quando houver um terceiro chamador.
+  - **Capacidade da célula** desconta o padding vertical dos itens (6 px); sem isso, em quase metade
+    das alturas de janela a última linha vazava sobre o número do dia da semana seguinte. As faixas
+    usam `occursOn` (mesma regra da Lista), sem segunda sentinela de fim nulo.
+  - **Hoje** é `bg-accent text-white`, como no desenho — é o terceiro `text-white` sobre acento,
+    junto do botão primário e do ✓ do `CompleteToggle` (a skill `design-system` diz "os únicos";
+    atualizar lá se ficar).
+  - Fundo fora do mês é `bg-surface/55` (o desenho escreve o `color-mix` à mão; renderiza igual).
+  - O número do dia mede ~23 px contra os 22 da conta de capacidade, como no desenho (linha `auto`).
+  - O `pnpm lint` acusa 18 erros em `.gitnexus/run.cjs`, artefato local do GitNexus ignorado pelo
+    git — não existe no CI; o lint do código passa.
+  - Verificação visual pendente (2 modos × 4 acentos), somando-se às das Fases 2 e 3; em especial o
+    popover perto das bordas e a grade com o fim de semana ligado.
+  **Próximo passo:** Fase 5 — `telas/planejamento.md` (Lista, Kanban e Alocação), manual do usuário
+  se couber, revisão do tour do Planejamento (alvos que só existem na Lista, alternador) e a
+  verificação visual acumulada das Fases 2–4.

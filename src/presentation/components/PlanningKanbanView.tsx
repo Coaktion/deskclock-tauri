@@ -14,7 +14,7 @@ import type { Category } from "@domain/entities/Category";
 import type { Project } from "@domain/entities/Project";
 import { occursOn } from "@domain/utils/plannedOccurrence";
 import { kanbanDropTarget, kanbanInsertionIndex } from "@presentation/components/kanbanBoard";
-import { completedOn } from "@presentation/components/planningDay";
+import { completedOn, dayGridColumns } from "@presentation/components/planningDay";
 import {
   KanbanCard,
   KanbanCardPreview,
@@ -38,12 +38,6 @@ interface PlanningKanbanViewProps {
   /** O **Planejar** do pé da coluna: abre o modal com a data daquele dia. */
   onPlan: (dateISO: string) => void;
 }
-
-/**
- * Classes literais: o Tailwind lê a classe no código-fonte, e `grid-cols-${n}`
- * montada não geraria utilitário nenhum.
- */
-const GRID_COLUMNS: Record<number, string> = { 5: "grid-cols-5", 7: "grid-cols-7" };
 
 /**
  * A visão Kanban do Planejamento: a semana em colunas, uma por dia visível
@@ -108,9 +102,9 @@ export function PlanningKanbanView({
       onDragCancel={endDrag}
     >
       <div
-        className={`grid min-h-0 flex-1 grid-rows-1 gap-3 p-5 ${
-          GRID_COLUMNS[visibleDays.length] ?? "grid-cols-7"
-        }`}
+        className={`grid min-h-0 flex-1 grid-rows-1 gap-3 p-5 ${dayGridColumns(
+          visibleDays.length
+        )}`}
       >
         {columns.map(({ day, tasks: dayTasks }) => {
           const isTarget = target === day;

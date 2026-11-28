@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   completedOn,
   dayCounterLabel,
+  dayGridColumns,
   dayMonthLabel,
   weekdayName,
   weekdayShort,
@@ -30,5 +31,10 @@ describe("planningDay", () => {
     ] as unknown as PlannedTask[];
     expect(completedOn(tasks, "2026-11-23")).toBe(1);
     expect(completedOn(tasks, "2026-11-25")).toBe(0);
+  });
+
+  it("grade de dias: 5 colunas sem o fim de semana, 7 com ele", () => {
+    expect(dayGridColumns(5)).toBe("grid-cols-5");
+    expect(dayGridColumns(7)).toBe("grid-cols-7");
   });
 });

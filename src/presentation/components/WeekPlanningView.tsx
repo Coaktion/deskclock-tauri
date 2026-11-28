@@ -1,5 +1,7 @@
 import { occursOn } from "@domain/utils/plannedOccurrence";
+import { monthLabel, shiftMonth, weekOffsetOf } from "@presentation/components/allocationGrid";
 import { dayMonthLabel, type DayFilter } from "@presentation/components/planningDay";
+import { PlanningAllocationView } from "@presentation/components/PlanningAllocationView";
 import { PlanningKanbanView } from "@presentation/components/PlanningKanbanView";
 import { PlanningListView } from "@presentation/components/PlanningListView";
 import { Button, FilterPill, PageHeader, SegmentedControl } from "@presentation/components/ui";
@@ -55,12 +57,17 @@ export function WeekPlanningView() {
   const showWeekend = useShowWeekend();
   const { view, setView } = usePlanningView();
   const [weekOffset, setWeekOffset] = useState(0);
+  // A Alocação navega por mês, com o próprio deslocamento: ir e voltar entre
+  // as visões não faz uma perder o lugar da outra.
+  const [monthOffset, setMonthOffset] = useState(0);
   const [dayFilter, setDayFilter] = useState<DayFilter>("all");
   // A data com que o modal de nova tarefa abre; `null` é fechado.
   const [creatingDate, setCreatingDate] = useState<string | null>(null);
   const { start, end, label } = getWeekBounds(weekOffset, weekStartsOn);
   const days = getDaysOfWeek(start);
   const today = todayISO();
+  const isAllocation = view === "allocation";
+  const allocationMonth = shiftMonth(today, monthOffset);
 
   const { projects } = useProjects();
   const { categories } = useCategories();
@@ -106,6 +113,19 @@ export function WeekPlanningView() {
     setDayFilter("all");
   }
 
+  /** As setas e a pílula do header: por mês na Alocação, por semana nas outras. */
+  function navigate(step: -1 | 0 | 1) {
+    if (isAllocation) setMonthOffset((o) => (step === 0 ? 0 : o + step));
+    else goToWeek((o) => (step === 0 ? 0 : o + step));
+  }
+
+  // Sem o `goToWeek`, que zera o filtro de dia — justamente o que este clique põe.
+  function openDayInList(day: string) {
+    setView("list");
+    setWeekOffset(weekOffsetOf(day, today, weekStartsOn));
+    setDayFilter(day);
+  }
+
   return (
     <div className="h-full flex flex-col">
       <PageHeader
@@ -123,16 +143,22 @@ export function WeekPlanningView() {
         actions={
           <>
             <button
-              onClick={() => goToWeek((o) => o - 1)}
+              onClick={() => navigate(-1)}
+              aria-label={isAllocation ? "Mês anterior" : "Semana anterior"}
+              title={isAllocation ? "Mês anterior" : "Semana anterior"}
               className="p-1.5 text-fg-muted hover:text-fg hover:bg-raised rounded-control transition-colors shrink-0"
             >
               <ChevronLeft size={14} />
             </button>
 
-            <span className="text-sm font-medium text-fg whitespace-nowrap">{label}</span>
+            <span className="text-sm font-medium text-fg whitespace-nowrap">
+              {isAllocation ? monthLabel(allocationMonth.year, allocationMonth.month) : label}
+            </span>
 
             <button
-              onClick={() => goToWeek((o) => o + 1)}
+              onClick={() => navigate(1)}
+              aria-label={isAllocation ? "Próximo mês" : "Próxima semana"}
+              title={isAllocation ? "Próximo mês" : "Próxima semana"}
               className="p-1.5 text-fg-muted hover:text-fg hover:bg-raised rounded-control transition-colors shrink-0"
             >
               <ChevronRight size={14} />
@@ -145,16 +171,16 @@ export function WeekPlanningView() {
                 ali o campo de data já diz que dia é. */}
             <FilterPill
               size="sm"
-              active={weekOffset === 0}
-              onClick={() => goToWeek(() => 0)}
-              title="Voltar para a semana atual"
+              active={isAllocation ? monthOffset === 0 : weekOffset === 0}
+              onClick={() => navigate(0)}
+              title={isAllocation ? "Voltar para o mês atual" : "Voltar para a semana atual"}
             >
-              Semana atual
+              {isAllocation ? "Mês atual" : "Semana atual"}
             </FilterPill>
 
             {/* A Alocação é do mês, e o contador é da semana: lá ele contaria o
                 que a tela não mostra. */}
-            {view !== "allocation" && (
+            {!isAllocation && (
               <span className="text-xs text-fg-secondary whitespace-nowrap">
                 {completedCount} de {totalCount} concluídas
               </span>
@@ -199,10 +225,15 @@ export function WeekPlanningView() {
           onPlan={setCreatingDate}
         />
       ) : (
-        // Provisório: a Alocação entra na fase 4.
-        <div className="flex-1 min-h-0 flex items-center justify-center">
-          <p className="text-sm text-fg-muted">Alocação — em construção</p>
-        </div>
+        <PlanningAllocationView
+          year={allocationMonth.year}
+          month={allocationMonth.month}
+          weekStartsOn={weekStartsOn}
+          showWeekend={showWeekend}
+          today={today}
+          projects={projects}
+          onOpenDay={openDayInList}
+        />
       )}
 
       {creatingDate !== null && (
