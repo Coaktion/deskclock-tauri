@@ -226,6 +226,6 @@ inofensiva.
 
 **Limpeza pós-release (2026-11-27):** o comentário de `ExportPeriod.workspaceId`
 (`GenerateTaskExport.ts`) e o nome de um teste ainda diziam que o modal exporta todos os
-workspaces, o que deixou de valer no 137f49d. Corrigido na branch `chore/export-workspace-comment`
-(saída da develop, só local). **Próximo passo:** merge `--no-ff` dela em develop; a dívida acima
+workspaces, o que deixou de valer no 137f49d. Corrigido na branch `chore/export-workspace-comment`,
+mergeada `--no-ff` em develop em 2026-11-30 (branch apagada). A dívida acima
 continua aberta.
