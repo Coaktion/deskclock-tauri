@@ -19,7 +19,11 @@ export interface ExportPeriod {
   /** Dias locais, YYYY-MM-DD, inclusivos. */
   from: string;
   to: string;
-  /** Omitido = todos os workspaces (é o que o modal faz hoje). */
+  /**
+   * Omitido = todos os workspaces. Nenhum chamador omite: o modal passa o ativo
+   * e a API o pedido (ou o ativo), porque o catálogo que dá nome às linhas é
+   * de um workspace só.
+   */
   workspaceId?: UUID;
 }
 

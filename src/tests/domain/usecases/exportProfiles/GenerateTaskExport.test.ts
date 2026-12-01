@@ -89,7 +89,7 @@ describe("loadTasksForExport", () => {
     );
   });
 
-  it("sem workspace busca em todos, como o modal", async () => {
+  it("sem workspace busca em todos", async () => {
     const findByDateRange = vi.fn(
       async (_start: string, _end: string, _ws?: string): Promise<Task[]> => []
     );
