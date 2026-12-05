@@ -36,79 +36,42 @@
   rolador único, e as pílulas de período, a busca e o painel avançado são os primeiros filhos
   dele. Antes eram irmãos `shrink-0` da área de resultado, presos ao topo.
 
-#### Aba — Resumo por IA
+#### Resumo por IA — fora da tela
 
-É a **terceira aba do resultado**, ao lado de Tarefas e KPIs.
-`sections/history/HistorySummarySection.tsx` desenha o corpo; toda a lógica está em
-`presentation/hooks/useDaySummaries.ts`, chamado **pela página**, não pela aba. A rodada em si
-(`runDaySummaries`, `presentation/integrations/daySummaries.ts`) é a mesma que a API local usa.
+**A aba Resumo saiu em 2026-12-04**, junto com as abas do resultado (§ abaixo). Foi decisão do
+usuário, e o escopo foi **só a UI**: `HistorySummarySection`, `useDaySummaries` e o
+`summaryProgressLabel` foram apagados; a rodada (`runDaySummaries`), o use case, a tabela
+`day_summaries`, a rota `/day-summaries` e as tools `generate_day_summaries`/`list_day_summaries`
+continuam de pé. Gerar resumo hoje é pedido pela API local ou pelo MCP.
 
-> **Já foi seção fixa acima da barra de abas, disparada pela busca** (2026-08-28). Virou aba
-> porque a geração é paga: acima das abas ela rodava em toda busca, inclusive para quem só queria
-> conferir uma tarefa. Como aba, quem paga é quem pede.
+As regras da geração — teto de 5 dias, cache por dia, hoje regerado, erro por dia, parada na cota —
+moram no use case e estão em `docs-internal/integracoes/llm.md`. O que esta seção descrevia e
+morreu com a aba: o disparo ao abrir a aba, a chave `workspace|dias` contra o recarregamento por
+`TASKS_CHANGED` e o botão "Tentar novamente". Se o resumo voltar à tela, os três voltam juntos —
+sem a chave, cada tarefa salva pagaria de novo pelos mesmos dias.
 
-- **A aba não existe quando não há provedor de IA configurado** (`isLlmConnected`). Nada de faixa
-  convidando a conectar: quem apresenta a integração é o card da tela de Integrações. Perder o
-  provedor com a aba aberta devolve a tela para Tarefas.
-- **O `LlmLogo` fica à esquerda do título**, no slot `leading` do `SectionCard`, em 14 px — o
-  degrau da escala de ícones, e não os 20 da placa de Integrações, que é caixa de ladrilho. É a
-  mesma marca dali, e é ela que atribui o parágrafo à integração que o produziu. Alarga o `leading`
-  do primitivo, que até aqui só hospedava **controle** (a caixa que seleciona o dia): a marca cabe
-  ali pela mesma razão que o controle — colada ao título ela atribui; no canto direito, junto das
-  ações, seria enfeite.
-- **Abrir a aba dispara a geração**, sem clique. O lote roda sobre os dias do resultado da busca:
-  quem já está em `day_summaries` volta do banco e aparece na hora, quem falta é gerado. É o cache
-  que torna isso viável — reabrir a aba sobre a mesma semana não gasta requisição nenhuma.
-- **O estado do resumo mora na página, não na aba** (`useDaySummaries` é chamado no `HistoryPage`,
-  com `enabled: tab === "resumo"`). A aba desmonta ao sair dela; se o hook morasse lá, voltar a
-  ela refaria a rodada — e **hoje**, o único dia que não vem do cache, seria pago a cada ida e
-  volta entre as abas.
-- **Cada conjunto de dias roda uma vez** (chave `workspace|dias`, em `useDaySummaries`). Sem isso o
-  recarregamento por `TASKS_CHANGED` — que refaz a busca a cada tarefa salva em qualquer janela —
-  viraria uma segunda rodada paga sobre os mesmos dias.
-- **O botão só existe para retentar.** Ele aparece quando houve erro ou dia não gerado, escrito
-  "Tentar novamente"; sem nada a retentar, o cabeçalho fica sem ação — um "gerar" ao lado de
-  parágrafos já gerados não teria o que fazer, porque o lote lê a tabela antes do provedor.
-- **Teto de 5 dias por geração** (`MAX_SUMMARY_DAYS`). Passando disso, uma linha no topo do corpo
-  avisa (`summaryScopeNote`): "A busca trouxe 12 dias; o resumo cobre os 5 mais recentes" — e são
-  os **mais recentes** que entram. Descobrir o corte depois, pelos parágrafos que faltam, pareceria
-  falha. O porquê do número está no use case e em `docs-internal/integracoes/llm.md`.
-- **Um parágrafo por dia, cada um com a sua data**, no mesmo formato do cabeçalho dos cartões de
-  dia logo abaixo (`formatHistoryDayHeader`).
-- **Dia já resumido não é regerado**: o use case consulta a tabela `day_summaries` antes de chamar
-  o provedor, e grava o que gera. Nunca se paga duas vezes pelo mesmo dia.
-- **Hoje é a exceção, e é o que faz o disparo automático valer** (`unfinishedDayISO`). O dia ainda
-  está acontecendo, e o filtro padrão da tela é "Hoje": guardar o resumo das 9h deixaria a seção
-  afirmando a manhã pelo resto do dia. Ele se regera a cada rodada; o texto continua sendo gravado,
-  e passa a valer amanhã.
-- **Erro é por dia e discreto**, com a mensagem já traduzida por `describeLlmError` — a mesma
-  tradução do card de Integrações, não uma segunda redação. **Erro não repete sozinho**: a rodada
-  automática já aconteceu para aquele conjunto de dias e não volta por conta própria; quem decide
-  tentar de novo é o usuário, pelo botão.
-- **Ao bater no limite de cota, o lote para.** Os dias que sobraram aparecem como "não gerados",
-  numa linha só — e não como o mesmo 429 repetido em cada um.
-- **Enquanto roda, o cabeçalho mostra o andamento** ("Gerando 2 de 5…") num botão que não aceita
-  clique.
+#### Totalizadores e linha do tempo
+**Não há mais abas** (2026-12-04, decisão do usuário). No lugar do `SegmentedControl`, grudada no
+topo do rolador (`sticky top-0`, fundo `bg-canvas`, `z-10`), fica a faixa
+`sections/history/HistoryTotalsBar.tsx`: cinco `KpiCard compact` lado a lado, na altura que era do
+seletor de abas. Abaixo dela, direto, a lista de entradas (`HistoryTasksTab`).
 
-#### Abas do resultado
-O resultado se divide em abas, num `SegmentedControl` **grudado no topo do rolador**
-(`sticky top-0`, fundo `bg-canvas`, `z-10`) — sem fundo opaco ele deixaria o conteúdo passar por
-baixo do texto. É `SegmentedControl` e não pílula porque são duas opções, sempre à vista, com uma
-sempre escolhida; e porque, logo abaixo das pílulas de período, um segundo grupo de pílulas
-confundiria filtrar com trocar de recorte.
+- **Total** · **Billable** · **Non-billable** · **Registros** — rótulo e valor, sem trilho nem
+  dica. Billable e Non-billable trazem ao lado das horas o **percentual do total** (`aside`,
+  `shareOfTotal`), que some quando o total é zero.
+- **Linha do tempo** — o quinto cartão, que só cabe na linha porque os outros encolheram. Mostra
+  quantos **projetos distintos** o resultado tem (`countProjects`; tarefa sem projeto não conta) e
+  é um botão: abre `HistoryTimelineModal` (`Modal size="xl"`), com a linha do tempo e a
+  distribuição por projeto que eram a aba KPIs. É consulta ocasional, e por isso não disputa a tela
+  com as entradas.
 
-- **Tarefas** (inicial) — a barra de seleção em lote e a lista de entradas por dia.
-  `sections/history/HistoryTasksTab.tsx`.
-- **KPIs** — a linha do tempo, a distribuição por projeto e os quatro totalizadores.
-  `sections/history/HistoryKpisTab.tsx`.
-- **Resumo** — o resumo por IA dos dias da busca (§ acima). Só aparece com provedor configurado, e
-  é a única aba que dispara trabalho ao ser aberta.
-
-A aba é `useState` da página, e o estado da seleção em lote também: **trocar de aba não refaz a
-busca nem desmarca o que estava marcado.**
+> **Já foram três abas** (Tarefas · KPIs · Resumo, de 2026-08-28 a 2026-12-04). A aba KPIs
+> escondia os totalizadores atrás de um clique, e eles são o número que se quer ver sempre; a
+> linha do tempo e a distribuição, não. A inversão foi essa: o número sobe para o topo, o detalhe
+> desce para o modal.
 
 #### Resultados
-- **Totalizadores:** Total horas | Total billable | Total non-billable | Qtd registros — na aba KPIs.
+- **Totalizadores:** Total | Billable | Non-billable | Registros — na faixa compacta do topo (§ acima).
 - **Agrupamento por dia:** Header do grupo = "Ter. 7 de abr de 2026 — 8:00" (dia da semana abreviado + data + total de horas do dia).
 - **Por grupo-dia:** Botão exportar individual.
 - **Por tarefa:** a linha é o `DayEntryRow` — **Editar** (modal) e **Excluir** no ⋯ e no clique

@@ -1703,45 +1703,27 @@
       Resultados
     </h2>
 
-    <p>O resultado da busca se divide em abas:</p>
+    <p>No topo do resultado, fixa enquanto a lista rola, fica uma faixa de cartões com os totalizadores do conjunto filtrado:</p>
 
     <div class="table-scroll">
       <table class="data-table">
-        <thead><tr><th>Aba</th><th>O que mostra</th></tr></thead>
+        <thead><tr><th>Cartão</th><th>O que mostra</th></tr></thead>
         <tbody>
-          <tr><td><strong>Tarefas</strong></td><td>A lista de registros, agrupada por dia.</td></tr>
-          <tr><td><strong>KPIs</strong></td><td>A linha do tempo das tarefas, a distribuição de horas por projeto e os totalizadores do conjunto filtrado: total, billable, non-billable e quantidade de registros.</td></tr>
-          <tr><td><strong>Resumo</strong></td><td>Um parágrafo por dia, escrito por IA. Só aparece com um <a onclick="show('llm')">provedor de IA</a> conectado — ver <a onclick="show('history/resumo-ia')">abaixo</a>.</td></tr>
+          <tr><td><strong>Total</strong></td><td>As horas de todos os registros da busca.</td></tr>
+          <tr><td><strong>Billable</strong> e <strong>Non-billable</strong></td><td>As horas de cada lado, com o percentual que representam do total.</td></tr>
+          <tr><td><strong>Registros</strong></td><td>Quantos registros a busca trouxe.</td></tr>
+          <tr><td><strong>Linha do tempo</strong></td><td>Quantos projetos aparecem no resultado. O clique abre a linha do tempo das tarefas e a distribuição de horas por projeto.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <p>Na aba Tarefas, cada dia fica num cartão. O cabeçalho de cada grupo exibe o dia da semana, a data e o total de horas do dia. Cada grupo pode ser exportado individualmente.</p>
+    <p>Abaixo da faixa, cada dia fica num cartão. O cabeçalho de cada grupo exibe o dia da semana, a data e o total de horas do dia. Cada grupo pode ser exportado individualmente.</p>
 
     <p>Por tarefa, o <strong>clique na linha</strong> abre o modal completo de edição, e o menu <strong>⋯</strong> — sempre visível, na primeira coluna da direita, ou pelo <strong>clique direito</strong> — traz <strong>Editar</strong> e <strong>Excluir</strong> (sem confirmação, mas com <a onclick="show('shortcuts/teclado-listas')">desfazer</a>). Com o foco na linha, <kbd>E</kbd> edita, <kbd>Del</kbd> exclui e <kbd>↑</kbd> <kbd>↓</kbd> andam dentro do cartão do dia. Quando a entrada veio de uma tarefa planejada com ações, elas <a onclick="show('planning/acoes-tarefa')">abrem o próprio menu</a>, antes do Editar. A barra <strong>"Selecionar tarefas"</strong> habilita exclusão em massa — que também se desfaz — e, havendo mais de um workspace, <strong>Mover para workspace</strong>; no modo de seleção a linha serve só para marcar.</p>
 
     <div class="callout info">
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
       <div class="callout-body">O Histórico mostra apenas o <strong>workspace ativo</strong>. O agrupamento por dia usa sempre o seu fuso local — uma tarefa que cruza a meia-noite pertence ao dia em que começou.</div>
-    </div>
-
-    <h2 id="resumo-ia">
-      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
-      Resumo por IA
-    </h2>
-
-    <p>Com um <a onclick="show('llm')">provedor de IA</a> conectado, o resultado ganha a aba <strong>Resumo</strong>: um parágrafo curto por dia, descrevendo no que o tempo foi gasto, a partir dos nomes, projetos e durações das tarefas daquele dia.</p>
-
-    <ul>
-      <li><strong>Só gera quando você abre a aba.</strong> Buscar sem abri-la não consome nada do provedor.</li>
-      <li><strong>Até 5 dias por vez</strong>, os mais recentes da busca. Se a busca trouxer mais, um aviso no topo do cartão diz isso.</li>
-      <li><strong>Dias passados ficam guardados.</strong> Buscar de novo a mesma semana mostra os resumos já gerados, sem nova requisição. <strong>Hoje</strong> é a exceção: como o dia ainda não acabou, o resumo dele é refeito a cada vez.</li>
-      <li><strong>Falhas não se repetem sozinhas.</strong> Se um dia falhar, ou se o limite do provedor for atingido no meio, a aba mostra o que aconteceu e o botão <strong>"Tentar novamente"</strong>.</li>
-    </ul>
-
-    <div class="callout info">
-      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-      <div class="callout-body"><strong>Os dados vão para o provedor que você escolheu.</strong> Para escrever o resumo, o DeskClock envia ao provedor o nome, o projeto e a duração das tarefas do dia. Se prefere que nada saia do computador, use um provedor local, como Ollama ou LM Studio.</div>
     </div>
 
     <h2 id="exportar">
@@ -2647,7 +2629,7 @@
     <div class="page-header">
       <div class="page-header-eyebrow">Integração</div>
       <h1>Provedor de IA</h1>
-      <p>Conecte um provedor de LLM para gerar o resumo dos seus dias de trabalho no Histórico e para iniciar tarefas descritas em texto livre.</p>
+      <p>Conecte um provedor de LLM para iniciar tarefas descritas em texto livre e para gerar, pela <a onclick="show('api')">API local e pelo MCP</a>, o resumo dos seus dias de trabalho.</p>
     </div>
 
     <p>O DeskClock não vem com um modelo de IA embutido: você escolhe o provedor e usa a sua própria chave. O card <strong>Provedor de IA</strong> fica na tela de Integrações. Enquanto nenhum provedor estiver conectado, nada de IA aparece no resto do app.</p>
@@ -2711,7 +2693,7 @@
 
     <div class="callout warning">
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-      <div class="callout-body"><strong>Limite atingido?</strong> O resumo para no primeiro dia recusado por limite e marca os demais como não gerados. Espere a renovação e use <strong>"Tentar novamente"</strong> na aba Resumo do <a onclick="show('history/resumo-ia')">Histórico</a>.</div>
+      <div class="callout-body"><strong>Limite atingido?</strong> O resumo para no primeiro dia recusado por limite e marca os demais como não gerados. Espere a renovação e peça a geração de novo.</div>
     </div>
   </section>
 
@@ -3534,7 +3516,7 @@
           <tr><td><code>PUT</code></td><td><code>/integrations/monday/entries/{id}</code></td><td>Edita uma das suas atividades (nome, horas, billable, Activity Type, Project Stage); o que não vier fica como está. As datas não se editam</td></tr>
           <tr><td><code>DELETE</code></td><td><code>/integrations/monday/entries/{id}</code></td><td>Exclui uma das suas atividades do board, e o registro de que ela foi enviada</td></tr>
           <tr><td><code>GET</code></td><td><code>/day-summaries</code></td><td>Lê os resumos por IA já gerados do período, sem chamar o provedor</td></tr>
-          <tr><td><code>POST</code></td><td><code>/day-summaries/generate</code></td><td>Gera os resumos dos dias com tarefa no período (até os 5 mais recentes), com as regras da aba: dia já resumido não é refeito, hoje é sempre refeito, erro vem por dia e o lote para no limite do provedor</td></tr>
+          <tr><td><code>POST</code></td><td><code>/day-summaries/generate</code></td><td>Gera os resumos dos dias com tarefa no período (até os 5 mais recentes): dia já resumido não é refeito, hoje é sempre refeito, erro vem por dia e o lote para no limite do provedor</td></tr>
           <tr><td><code>GET</code></td><td><code>/backup/drive</code></td><td>Mostra o estado do backup: se o Google está conectado, se o automático está ligado, o último backup e a última falha</td></tr>
           <tr><td><code>POST</code></td><td><code>/backup/drive/run</code></td><td>Faz o backup agora, como o botão <strong>Fazer backup agora</strong></td></tr>
         </tbody>
@@ -3652,7 +3634,7 @@
           <tr><td><strong>Criar</strong></td><td>Planejar uma tarefa (data específica, recorrente ou período), lançar trabalho passado com início e fim, e lançar uma planejada como concluída num dia, como no Lançamento Manual</td></tr>
           <tr><td><strong>Editar e excluir</strong></td><td>Editar, concluir, desmarcar, duplicar e excluir planejadas; editar, excluir, unificar, mover de workspace e mudar o billable de registros do Histórico; cadastrar, editar, importar e excluir projetos, categorias, categorias por projeto, campos personalizados e workspaces, e trocar o workspace ativo</td></tr>
           <tr><td><strong>Integrações</strong></td><td>Mostrar o que vai ser enviado ao Google Sheets, ao Clockify ou ao Monday num período, e enviar os grupos escolhidos; mostrar e importar como planejadas os eventos do Google Agenda, os tickets do Zendesk e os itens do Monday; importar do Monday os projetos, as categorias e os catálogos; mostrar os lançamentos que já estão no Clockify e no Monday, criar, editar e excluir apontamentos do Clockify e editar e excluir as suas atividades do Monday — antes de excluir no Monday, o assistente confirma com você</td></tr>
-          <tr><td><strong>Resumo e backup</strong></td><td>Ler e gerar o resumo por IA dos seus dias de trabalho, como a aba Resumo do Histórico; ver o estado do backup no Google Drive e fazer um backup agora</td></tr>
+          <tr><td><strong>Resumo e backup</strong></td><td>Ler e gerar o resumo por IA dos seus dias de trabalho; ver o estado do backup no Google Drive e fazer um backup agora</td></tr>
           <tr><td><strong>Iniciar por texto</strong></td><td>Interpretar um texto como o campo da tela, devolvendo os campos e o que ficou ambíguo ou não encontrado. Só interpreta: o assistente confirma com você e então inicia, lança ou planeja</td></tr>
           <tr><td><strong>Exportar</strong></td><td>Gerar o CSV ou JSON das tarefas de um período com um perfil de exportação, e criar, editar, excluir e escolher o padrão entre os perfis. O texto vem na conversa; o assistente o entrega a você ou o salva, se você pedir um arquivo</td></tr>
           <tr><td><strong>Configurações e link</strong></td><td>Ler e mudar as configurações Geral, Overlay, Aparência e Atalhos — os atalhos são globais no sistema, e o assistente confirma a combinação com você —, mostrar ou ocultar o overlay; gerar o link de compartilhar de uma planejada e, para um link recebido, mostrar o que ele traz e adicioná-lo como planejada ou iniciá-lo</td></tr>

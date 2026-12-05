@@ -13,8 +13,14 @@
 
 Ela tem **dois usos**, e só esses dois:
 
-1. **Resumo do dia** — **um parágrafo por dia de trabalho**, exibido na tela de **Histórico**, sobre
-   os dias que a busca ali trouxe. É o que o resto desta seção descreve.
+1. **Resumo do dia** — **um parágrafo por dia de trabalho**, gerado pela API local e pelo MCP. É o
+   que o resto desta seção descreve.
+
+   > **Saiu da tela em 2026-12-04** (decisão do usuário): a aba Resumo do Histórico e o
+   > `useDaySummaries` foram apagados, e a geração ficou só na API local e no MCP. O texto abaixo
+   > ainda descreve o disparo pela aba e a chave `workspace|dias`, que morreram com ela — vale como
+   > histórico e como o que precisa voltar se o resumo voltar à tela. As regras do use case
+   > (teto, cache, hoje regerado, erro por dia, parada na cota) seguem valendo.
 2. **Iniciar tarefa por texto** — um texto curto (`Alinhamento sprint P=tech int C=dev nb`) vira
    nome, projeto, categoria, billable e campos personalizados numa **prévia** que o usuário
    confirma. Seção própria: **Iniciar tarefa por texto**, abaixo.
@@ -287,11 +293,11 @@ de sobra. Nem todo provedor manda estes cabeçalhos, e ausente é ausente — a 
 `llmLastLimitsAt` (o instante). Elas existem porque **a cota só se conhece fazendo uma chamada** —
 nenhum dos onze provedores tem endpoint gratuito que a informe, e o teste de conexão não serve
 (§ acima). Sem persistir, o card ficaria vazio até a próxima geração, que só acontece com uma
-abertura da aba Resumo do Histórico sobre dia ainda não resumido. Quem grava é o
-`useDaySummaries` (e a geração pela API local), pelo `saveLlmLimits`, e só quando `limits` veio. Não são segredo — dizem quanto resta de uma cota, não como usá-la —, então ficam fora de
+geração pela API local ou pelo MCP sobre dia ainda não resumido. Quem grava é a rodada
+(`runDaySummaries`), pelo `saveLlmLimits`, e só quando `limits` veio. Não são segredo — dizem quanto resta de uma cota, não como usá-la —, então ficam fora de
 `SECRET_CONFIG_KEYS`.
 
-Como a medição só acontece quando a aba Resumo gera dia novo, **ela quase sempre é uma foto do
+Como a medição só acontece quando uma geração pede dia novo, **ela quase sempre é uma foto do
 passado, e o card diz isso**:
 `buildLlmQuotaView` (`src/presentation/sections/integrations/llm/llmQuota.ts`, no molde do
 `llmConnection.ts` ao lado) devolve as linhas montadas, o "há 3 dias" e um `stale` que acende

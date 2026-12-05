@@ -39,8 +39,7 @@ function requireBoolean(value: unknown): boolean {
 
 /**
  * A busca do Histórico (`GET /tasks`): concluídas do período, com os filtros da
- * tela. Também é de onde o resumo por IA tira os dias, como a aba Resumo tira
- * do resultado da busca.
+ * tela. Também é de onde o resumo por IA tira os dias.
  */
 export async function searchHistory(deps: LocalApiDeps, params: LocalApiParams) {
   const workspaceId = await resolveRequestWorkspace(deps, params.workspaceId);

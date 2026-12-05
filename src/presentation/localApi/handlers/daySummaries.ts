@@ -9,10 +9,10 @@ import { resolveRequestWorkspace } from "../resolve";
 import type { LocalApiDeps, LocalApiHandler, LocalApiParams } from "../types";
 import { searchHistory } from "./history";
 
-// O resumo do dia por IA pela API local (`mcp.md` §7, Fase D2). A geração é a
-// da aba Resumo do Histórico, num lugar só (`runDaySummaries`): teto de dias,
-// o dia já resumido não é regerado, hoje é a exceção, erro por dia e parada no
-// limite de cota. Sem provedor configurado a aba nem aparece — aqui é 409.
+// O resumo do dia por IA pela API local (`mcp.md` §7, Fase D2). A geração mora
+// num lugar só (`runDaySummaries`): teto de dias, o dia já resumido não é
+// regerado, hoje é a exceção, erro por dia e parada no limite de cota. Sem
+// provedor configurado é 409.
 
 /**
  * Teto do período da leitura, regra só da API: a leitura consulta dia a dia, e

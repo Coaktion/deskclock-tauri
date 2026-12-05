@@ -466,10 +466,18 @@ description: Fonte da verdade visual do DeskClock — tokens semânticos de cor,
   > um `<select>` conta como um, e — pior — o bloco comentado sai da varredura exatamente no dia em
   > que alguém o comenta, que é quando ele deixa de ser dívida a cobrar.
 
-  > **O trilho do `KpiCard` é desenhado sempre, mesmo sem `barPct`** — é ele que mantém os quatro
-  > cartões do Histórico da mesma altura, e dois deles ("Total" e "Registros") não têm percentual
-  > nenhum a mostrar. Condicionar o trilho ao valor encolhia esses dois em 7 px e desalinhava a
-  > fileira. Sem `barPct`, o trilho fica vazio; o que a prop governa é o **preenchimento**.
+  > **O trilho do `KpiCard` é desenhado sempre, mesmo sem `barPct`** — é ele que mantém os
+  > cartões de uma fileira da mesma altura quando nem todos têm percentual a mostrar.
+  > Condicionar o trilho ao valor encolhia esses cartões em 7 px e desalinhava a fileira. Sem
+  > `barPct`, o trilho fica vazio; o que a prop governa é o **preenchimento**.
+  >
+  > **A forma `compact` não tem trilho nem dica**, e é a da faixa do Histórico (2026-12-04): rótulo
+  > e valor em `text-body`, `px-3 py-2`, na altura que era do seletor de abas. Ali a fileira
+  > inteira é compacta, então não há cartão com trilho para desalinhar. `aside` põe um dado curto
+  > em `micro` mono ao lado do valor (o percentual do total), e **só então** o valor ganha
+  > invólucro — o cartão de Tarefas é medido nó a nó pelo `screenGeometry`, e um nó a mais o
+  > reprova. `onClick` faz do cartão compacto um `<button>` com chevron, hover `raised` e anel de
+  > foco: é a porta do modal da linha do tempo.
   >
   > **O `SearchInput` foca com anel de 3 px** (`focus:ring-[3px] ring-accent/15`) somado à borda de
   > acento, e é o único campo do app que o tem. Ele mora acima de uma lista que se reordena a cada

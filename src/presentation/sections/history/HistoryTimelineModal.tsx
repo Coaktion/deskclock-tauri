@@ -1,7 +1,6 @@
 import type { Project } from "@domain/entities/Project";
 import type { Task } from "@domain/entities/Task";
-import type { HistoryTotals } from "@domain/usecases/tasks/GetHistoryTotals";
-import { KpiCard } from "@presentation/components/ui";
+import { Modal } from "@presentation/components/ui";
 import type { DayGroup } from "@presentation/hooks/useHistory";
 import { getProjectColor } from "@shared/utils/projectColor";
 import { formatHHMMSS } from "@shared/utils/time";
@@ -139,38 +138,31 @@ function ProjectDistribution({ groups, projects }: { groups: DayGroup[]; project
   );
 }
 
-interface HistoryKpisTabProps {
+interface HistoryTimelineModalProps {
   groups: DayGroup[];
   tasks: Task[];
   projects: Project[];
-  totals: HistoryTotals;
+  onClose: () => void;
 }
 
 /**
- * A aba de KPIs do Histórico: a linha do tempo, a distribuição por projeto e a
- * fileira de quatro totalizadores. É o que o resultado da busca resume; a lista
- * de entradas é a outra aba.
+ * A linha do tempo e a distribuição por projeto do resultado da busca. Eram a
+ * aba de KPIs, ao lado dos totalizadores; com os totalizadores compactos no
+ * topo da lista, o detalhe passou a abrir do quinto cartão da faixa — é
+ * consulta ocasional, e não precisa disputar a tela com as entradas.
  */
-export function HistoryKpisTab({ groups, tasks, projects, totals }: HistoryKpisTabProps) {
+export function HistoryTimelineModal({
+  groups,
+  tasks,
+  projects,
+  onClose,
+}: HistoryTimelineModalProps) {
   return (
-    <>
-      {tasks.length > 0 && (
-        <div className="grid grid-cols-[1.5fr_1fr] gap-3">
-          <Timeline tasks={tasks} projects={projects} />
-          <ProjectDistribution groups={groups} projects={projects} />
-        </div>
-      )}
-
-      <div className="flex gap-2">
-        <KpiCard label="Total" value={formatHHMMSS(totals.totalSeconds)} />
-        <KpiCard label="Billable" value={formatHHMMSS(totals.billableSeconds)} tone="billable" />
-        <KpiCard
-          label="Non-billable"
-          value={formatHHMMSS(totals.nonBillableSeconds)}
-          tone="muted"
-        />
-        <KpiCard label="Registros" value={String(totals.count)} tone="muted" />
+    <Modal title="Linha do tempo e projetos" size="xl" onClose={onClose}>
+      <div className="grid grid-cols-[1.5fr_1fr] gap-3 items-start">
+        <Timeline tasks={tasks} projects={projects} />
+        <ProjectDistribution groups={groups} projects={projects} />
       </div>
-    </>
+    </Modal>
   );
 }
