@@ -50,6 +50,11 @@ morreu com a aba: o disparo ao abrir a aba, a chave `workspace|dias` contra o re
 `TASKS_CHANGED` e o botão "Tentar novamente". Se o resumo voltar à tela, os três voltam juntos —
 sem a chave, cada tarefa salva pagaria de novo pelos mesmos dias.
 
+> **Andamento (2026-12-04):** mergeado local em `develop` e `main` (`a9cfb94`), **sem push**.
+> Pendência menor apontada pelo reviewer: `summaryScopeNote` ficou em `presentation/hooks/daySummaries.ts`
+> sem hook nenhum ao lado — o único consumidor é o handler da API local, e o lugar certo é junto
+> de `runDaySummaries` (`presentation/integrations/daySummaries.ts`).
+
 #### Totalizadores e linha do tempo
 **Não há mais abas** (2026-12-04, decisão do usuário). No lugar do `SegmentedControl`, grudada no
 topo do rolador (`sticky top-0`, fundo `bg-canvas`, `z-10`), fica a faixa
