@@ -2,12 +2,14 @@ import { describe, it, expect, vi } from "vitest";
 import type { DaySummary } from "@domain/entities/DaySummary";
 import type { Task } from "@domain/entities/Task";
 import type { ILlmApi } from "@domain/integrations/ILlmApi";
+import { MAX_SUMMARY_DAYS } from "@domain/usecases/llm/SummarizeWorkdays";
 import type { IntegrationFactories } from "@presentation/contexts/IntegrationsContext";
 import {
   buildDaySummarySource,
   LLM_NOT_CONNECTED,
   runDaySummaries,
   saveLlmLimits,
+  summaryScopeNote,
 } from "@presentation/integrations/daySummaries";
 import { LlmAuthError, LlmRateLimitError } from "@infra/integrations/llm/errors";
 import type { ConfigContextValue } from "@shared/types/appConfig";
@@ -123,5 +125,22 @@ describe("buildDaySummarySource", () => {
   it("sem modelo, não configurado", () => {
     const source = buildDaySummarySource(config({ llmBaseUrl: "http://x" }), factories);
     expect(source.notConfiguredMessage).toBe(LLM_NOT_CONNECTED);
+  });
+});
+
+describe("summaryScopeNote", () => {
+  it("cala quando a busca cabe no teto", () => {
+    expect(summaryScopeNote(1)).toBeNull();
+    expect(summaryScopeNote(MAX_SUMMARY_DAYS)).toBeNull();
+  });
+
+  it("avisa o corte quando a busca passa do teto", () => {
+    expect(summaryScopeNote(MAX_SUMMARY_DAYS + 1)).toBe(
+      `A busca trouxe ${MAX_SUMMARY_DAYS + 1} dias; o resumo cobre os ${MAX_SUMMARY_DAYS} mais recentes.`
+    );
+  });
+
+  it("não avisa nada numa busca sem dia", () => {
+    expect(summaryScopeNote(0)).toBeNull();
   });
 });
