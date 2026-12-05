@@ -1,6 +1,5 @@
 import { MAX_SUMMARY_DAYS } from "@domain/usecases/llm/SummarizeWorkdays";
-import { summaryScopeNote } from "@presentation/hooks/daySummaries";
-import { runDaySummaries } from "@presentation/integrations/daySummaries";
+import { runDaySummaries, summaryScopeNote } from "@presentation/integrations/daySummaries";
 import { DomainError } from "@shared/errors";
 import { addDaysISO, localDateISO } from "@shared/utils/time";
 import { assertConfigured, importBody, optionalString, type ImportBody } from "../importInput";
