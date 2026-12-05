@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [2.7.0](https://github.com/Coaktion/deskclock-tauri/compare/v2.6.0...v2.7.0) (2026-12-05)
+
+
+### Features
+
+* **histórico:** os totais do período ficam numa faixa compacta no topo, sempre à vista, no lugar das abas — billable e não billable aparecem também como parte do total
+* **histórico:** a linha do tempo e a distribuição por projeto abrem num modal, pelo último cartão da faixa
+* **histórico:** o resumo do dia por IA saiu da tela do Histórico; ele continua disponível pelo Claude e pela API local
+
 ## [2.6.0](https://github.com/Coaktion/deskclock-tauri/compare/v2.5.0...v2.6.0) (2026-11-28)
 
 
