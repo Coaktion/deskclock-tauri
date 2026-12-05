@@ -7,7 +7,7 @@
 
 ### 9.1 Antes de tocar código
 
-- [ ] **Rodou `gitnexus_impact` no símbolo a ser modificado.** Reportar blast radius ao usuário antes de editar.
+- [ ] **Levantou quem chama o símbolo a ser modificado** (grep ou LSP). Reportar o raio de impacto ao usuário antes de editar.
 - [ ] **Identificou em qual camada está mexendo** (`domain/`, `infra/`, `presentation/`, `shared/`) e revisou as regras da camada (§3).
 - [ ] **Procurou primeiro abstração existente** em `domain/repositories/` ou `domain/integrations/` antes de instanciar classe concreta.
 
