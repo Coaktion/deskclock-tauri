@@ -7,12 +7,10 @@ import {
   FilterPill,
   PageHeader,
   SearchInput,
-  SegmentedControl,
   Select,
 } from "@presentation/components/ui";
 import { useWorkspaces } from "@presentation/contexts/WorkspaceContext";
 import { useCategories } from "@presentation/hooks/useCategories";
-import { useDaySummaries } from "@presentation/hooks/useDaySummaries";
 import { useHistory, type QuickFilter } from "@presentation/hooks/useHistory";
 import { usePlannedTasksForWorkspace } from "@presentation/hooks/usePlannedTasks";
 import { useProjects } from "@presentation/hooks/useProjects";
@@ -20,9 +18,9 @@ import { useSubmitOnEnter } from "@presentation/hooks/useSubmitOnEnter";
 import { EditTaskModal } from "@presentation/modals/EditTaskModal";
 import { ExportModal } from "@presentation/modals/ExportModal";
 import { MoveToWorkspaceModal } from "@presentation/modals/MoveToWorkspaceModal";
-import { HistoryKpisTab } from "@presentation/sections/history/HistoryKpisTab";
-import { HistorySummarySection } from "@presentation/sections/history/HistorySummarySection";
 import { HistoryTasksTab } from "@presentation/sections/history/HistoryTasksTab";
+import { HistoryTimelineModal } from "@presentation/sections/history/HistoryTimelineModal";
+import { HistoryTotalsBar } from "@presentation/sections/history/HistoryTotalsBar";
 import { emptyResultMessage } from "@presentation/sections/history/emptyResultMessage";
 import { FileDown, Filter, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -39,26 +37,6 @@ const QUICK_LABELS: Record<QuickFilter, string> = {
   month: "Este mês",
   custom: "Personalizado",
 };
-
-type ResultTab = "tarefas" | "kpis" | "resumo";
-
-/**
- * Poucas opções, sempre à vista, uma sempre escolhida: é o contrato do
- * `SegmentedControl`, e não o da pílula — que expressa o "nenhum filtro
- * aplicado" que aqui não existe. É também o que separa, à vista, a troca de
- * recorte do resultado das pílulas de período logo acima.
- */
-const RESULT_TABS = [
-  { value: "tarefas", label: "Tarefas" },
-  { value: "kpis", label: "KPIs" },
-] as const satisfies readonly { value: ResultTab; label: string }[];
-
-/**
- * A aba do resumo por IA só existe com provedor configurado — a mesma regra que
- * antes escondia a seção inteira. Quem apresenta a integração é o card da tela
- * de Integrações; aqui uma aba vazia seria só um convite no meio do resultado.
- */
-const SUMMARY_TAB = { value: "resumo", label: "Resumo" } as const;
 
 export function HistoryPage() {
   const {
@@ -84,9 +62,7 @@ export function HistoryPage() {
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [movingTasks, setMovingTasks] = useState<Task[] | null>(null);
-  // A aba é estado da página, não do resultado: trocar de aba não refaz a busca
-  // nem desmonta a seleção em lote, que também mora aqui.
-  const [tab, setTab] = useState<ResultTab>("tarefas");
+  const [timelineOpen, setTimelineOpen] = useState(false);
   const { workspaces } = useWorkspaces();
   const { tasks: plannedTasks } = usePlannedTasksForWorkspace();
   const plannedIndex = useMemo(() => indexPlannedById(plannedTasks), [plannedTasks]);
@@ -112,24 +88,6 @@ export function HistoryPage() {
   }
 
   const allTasks = groups.flatMap((g) => g.tasks);
-  // Sem busca feita não há dia a resumir, e a seção some. O memo estabiliza a
-  // identidade do array: ele é dependência do callback de geração.
-  const summaryDays = useMemo(
-    () => (searched ? groups.map((g) => g.dateISO) : []),
-    [searched, groups]
-  );
-
-  // O resumo mora na página, e não na aba: a aba desmonta ao sair dela, e
-  // remontar refaria a rodada — o dia de hoje, que não vem do cache, seria pago
-  // de novo a cada ida e volta. `enabled` é o que segura a geração até o usuário
-  // abrir a aba.
-  const daySummaries = useDaySummaries(summaryDays, { enabled: tab === "resumo" });
-
-  const tabs = daySummaries.connected ? [...RESULT_TABS, SUMMARY_TAB] : RESULT_TABS;
-  // Perder o provedor com a aba aberta não pode deixar a tela num recorte que
-  // não existe mais.
-  const activeTab = tab === "resumo" && !daySummaries.connected ? "tarefas" : tab;
-
   function toggleSelectTask(id: string) {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -278,62 +236,52 @@ export function HistoryPage() {
           </p>
         ) : (
           <>
-            {/* Grudada no topo, a barra passa por cima do que rola atrás: o
+            {/* Grudada no topo, a faixa passa por cima do que rola atrás: o
                 fundo é o do canvas da página, ou o texto se sobreporia. O `z-10`
                 a põe acima das linhas e abaixo das listas do `Autocomplete`
                 (z-50), que abrem dos filtros logo acima. */}
             <div className="sticky top-0 z-10 bg-canvas px-5 py-2.5 border-b border-border-subtle">
-              <SegmentedControl
-                value={activeTab}
-                onChange={setTab}
-                options={tabs}
-                ariaLabel="Recorte do resultado"
-                className="w-max"
+              <HistoryTotalsBar
+                totals={totals}
+                tasks={allTasks}
+                onOpenTimeline={() => setTimelineOpen(true)}
               />
             </div>
 
             <div className="p-5 flex flex-col gap-3">
-              {activeTab === "resumo" ? (
-                <HistorySummarySection
-                  {...daySummaries}
-                  dateISOs={summaryDays}
-                  onRetry={daySummaries.retry}
-                />
-              ) : activeTab === "tarefas" ? (
-                <HistoryTasksTab
-                  groups={groups}
-                  allTasks={allTasks}
-                  projects={projects}
-                  categories={categories}
-                  selectMode={selectMode}
-                  selectedIds={selectedIds}
-                  canMoveToWorkspace={workspaces.length > 1}
-                  emptyMessage={emptyResultMessage(searchedQuick)}
-                  plannedIndex={plannedIndex}
-                  onEnterSelectMode={() => setSelectMode(true)}
-                  onExitSelectMode={exitSelectMode}
-                  onToggleSelectTask={toggleSelectTask}
-                  onChangeSelection={(updater) => setSelectedIds(updater)}
-                  onMoveSelected={() =>
-                    setMovingTasks(allTasks.filter((t) => selectedIds.has(t.id)))
-                  }
-                  onBulkDelete={() => void handleBulkDelete()}
-                  onEditTask={setEditingTask}
-                  onRemoveTask={(id) => void removeWithUndo([id])}
-                  onToggleBillable={(task) => void toggleBillable(task)}
-                />
-              ) : (
-                <HistoryKpisTab
-                  groups={groups}
-                  tasks={allTasks}
-                  projects={projects}
-                  totals={totals}
-                />
-              )}
+              <HistoryTasksTab
+                groups={groups}
+                allTasks={allTasks}
+                projects={projects}
+                categories={categories}
+                selectMode={selectMode}
+                selectedIds={selectedIds}
+                canMoveToWorkspace={workspaces.length > 1}
+                emptyMessage={emptyResultMessage(searchedQuick)}
+                plannedIndex={plannedIndex}
+                onEnterSelectMode={() => setSelectMode(true)}
+                onExitSelectMode={exitSelectMode}
+                onToggleSelectTask={toggleSelectTask}
+                onChangeSelection={(updater) => setSelectedIds(updater)}
+                onMoveSelected={() => setMovingTasks(allTasks.filter((t) => selectedIds.has(t.id)))}
+                onBulkDelete={() => void handleBulkDelete()}
+                onEditTask={setEditingTask}
+                onRemoveTask={(id) => void removeWithUndo([id])}
+                onToggleBillable={(task) => void toggleBillable(task)}
+              />
             </div>
           </>
         )}
       </div>
+
+      {timelineOpen && (
+        <HistoryTimelineModal
+          groups={groups}
+          tasks={allTasks}
+          projects={projects}
+          onClose={() => setTimelineOpen(false)}
+        />
+      )}
 
       {exportOpen && (
         <ExportModal

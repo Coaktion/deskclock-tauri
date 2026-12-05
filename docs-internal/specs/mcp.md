@@ -105,7 +105,7 @@ Todas do usuário, em 2026-09-18.
 | `get_llm_settings` | `settings.getLlm` | Só leitura: provedor e modelo, sem a URL base (Fase D3b) |
 | `run_integration_sync_now` | `integrations.syncNow` | "Enviar agora" do envio diário (Sheets e Monday); `idempotentHint: false`, `openWorldHint: true` (Fase D3b) |
 | `list_day_summaries` | `daySummaries.list` | Resumos já gerados do período, do banco local; `readOnlyHint`, `openWorldHint: false` (Fase D2) |
-| `generate_day_summaries` | `daySummaries.generate` | Regras da aba Resumo: até 5 dias, cache, hoje regerado, erro por dia, parada na cota; `openWorldHint: true`, `idempotentHint: false` (Fase D2) |
+| `generate_day_summaries` | `daySummaries.generate` | Regras do use case: até 5 dias, cache, hoje regerado, erro por dia, parada na cota; `openWorldHint: true`, `idempotentHint: false` (Fase D2) |
 | `get_task_text_fields` | `taskText.fields` | Instrução e campos do texto da tarefa (sigla, tipo, exemplo do catálogo); `readOnlyHint`, `openWorldHint: false` (`iniciar-tarefa-por-texto.md`) |
 | `interpret_task_text` | `taskText.interpret` | Interpreta o texto **sem iniciar nada**; a descrição manda confirmar ambíguos com o usuário e então chamar `start_task`/`log_past_task`/`plan_task` com os ids e `customValues` devolvidos. `readOnlyHint`, `openWorldHint: true` (texto livre vai ao provedor) (`iniciar-tarefa-por-texto.md`) |
 | `get_drive_backup_status` · `run_drive_backup` | `driveBackup.status` · `driveBackup.run` | Estado (só config, `readOnlyHint`) e "Fazer backup agora" (`openWorldHint: true`, `idempotentHint: false`) (Fase D2) |
@@ -557,7 +557,8 @@ app de dev de todas as fases fica para o fim, numa rodada só (decisão do usuá
     projetos com board, uma busca só desde o piso (`searchFloorDayISO`), recortada por quatro janelas (padrão 7 dias). **O
     modal também edita (nome, horas, billable, Activity Type, Project Stage) e exclui** a atividade no Monday — a exclusão
     pede confirmação e limpa `monday_activity_items`.
-  - *Resumo por IA* (aba Resumo do Histórico, `useDaySummaries` chamado pelo `HistoryPage`). Lê as tarefas concluídas dos
+  - *Resumo por IA* (era a aba Resumo do Histórico; **a UI saiu em 2026-12-04** e o resumo ficou só na API e no
+    MCP — paridade agora é da API para a UI, não o contrário). Lê as tarefas concluídas dos
     dias do resultado da busca (com os filtros dela) e `day_summaries`; chama o provedor; grava `day_summaries` e a cota
     (`llmLastLimits`/`llmLastLimitsAt`). O usuário escolhe só a busca e o "Tentar novamente". Sem provedor a aba não existe.
   - *Backup no Drive* (subseção "Backup do banco" do card do Google). Mostra o último backup e a última falha (com o aviso

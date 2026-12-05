@@ -8,13 +8,13 @@ import { describeLlmError } from "@presentation/sections/integrations/llm/llmCon
 import type { ConfigContextValue } from "@shared/types/appConfig";
 import type { LlmRateLimits } from "@shared/types/llm";
 
-// A rodada do resumo por IA como a aba Resumo do Histórico a faz, fora do hook
-// para a API local gerar com as mesmas regras (`docs-internal/specs/mcp.md` §7,
-// Fase D2). O teto de dias, o cache, a parada na cota e o erro por dia moram no
-// `summarizeWorkdays`; aqui entram o que a aba acrescenta — hoje como o dia que
-// não vem do cache e o erro já traduzido — e a gravação da cota.
+// A rodada do resumo por IA, que a API local e o MCP chamam (`docs-internal/specs/mcp.md`
+// §7, Fase D2). A aba Resumo do Histórico, que a usava também, saiu em 2026-12-04. O
+// teto de dias, o cache, a parada na cota e o erro por dia moram no
+// `summarizeWorkdays`; aqui entram hoje como o dia que não vem do cache, o erro já
+// traduzido e a gravação da cota.
 
-/** Frase da API: na tela a aba nem aparece sem provedor, então não há uma. */
+/** Frase da API para quando não há provedor de IA configurado. */
 export const LLM_NOT_CONNECTED =
   "Provedor de IA não configurado. Conecte um provedor em Integrações.";
 
@@ -83,7 +83,7 @@ export async function saveLlmLimits(
   await config.set("llmLastLimitsAt", atISO);
 }
 
-/** O mesmo critério que decide se a aba Resumo existe. */
+/** Há provedor de IA configurado: base URL e modelo preenchidos. */
 export function llmConnected(config: ConfigContextValue): boolean {
   return config.isLoaded && isLlmConnected(config.get("llmBaseUrl"), config.get("llmModel"));
 }

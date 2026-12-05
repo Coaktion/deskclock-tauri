@@ -12,8 +12,3 @@ export function summaryScopeNote(dayCount: number): string | null {
   if (dayCount <= MAX_SUMMARY_DAYS) return null;
   return `A busca trouxe ${dayCount} dias; o resumo cobre os ${MAX_SUMMARY_DAYS} mais recentes.`;
 }
-
-/** O andamento do lote, escrito enquanto ele roda. */
-export function summaryProgressLabel(done: number, total: number): string {
-  return `Gerando ${Math.min(done + 1, total)} de ${total}…`;
-}
