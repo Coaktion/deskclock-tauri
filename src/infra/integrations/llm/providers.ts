@@ -18,6 +18,11 @@ export interface LlmProviderPreset {
    * usuário — ver `OpenAiCompatClient`.
    */
   extras?: Record<string, unknown>;
+  /**
+   * Cabeçalhos do `GET /models`. Separados do chat porque na Anthropic só a
+   * listagem cai na API nativa, que os exige; o chat é a camada compatível.
+   */
+  modelsHeaders?: Record<string, string>;
 }
 
 export const DEFAULT_LLM_PROVIDER_ID = "groq";
@@ -66,6 +71,7 @@ export const LLM_PROVIDERS: readonly LlmProviderPreset[] = [
     baseUrl: "https://api.anthropic.com/v1/",
     suggestedModel: "claude-haiku-4-5",
     requiresApiKey: true,
+    modelsHeaders: { "anthropic-version": "2023-06-01" },
   },
   {
     id: "deepseek",

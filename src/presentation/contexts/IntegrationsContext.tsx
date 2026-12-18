@@ -97,6 +97,7 @@ export function IntegrationsProvider({
           apiKey: overrides?.apiKey ?? config.get("llmApiKey"),
           model: overrides?.model ?? config.get("llmModel"),
           extras: preset?.extras,
+          modelsHeaders: preset?.modelsHeaders,
         });
       },
     }),

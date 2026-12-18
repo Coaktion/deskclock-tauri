@@ -47,16 +47,22 @@ pub async fn post_form_json(
 }
 
 /// GET com cabeçalho Authorization: Bearer, retorna status + JSON.
-/// Usado para chamadas à API do Zendesk que são bloqueadas por CORS no frontend.
+/// Usado para chamadas à API do Zendesk e dos provedores de LLM que são bloqueadas
+/// por CORS no frontend. `headers` leva o que um provedor exige além do Bearer.
 #[tauri::command]
-pub async fn get_bearer_json(url: String, token: String) -> Result<HttpJsonResponse, String> {
+pub async fn get_bearer_json(
+    url: String,
+    token: String,
+    headers: Option<HashMap<String, String>>,
+) -> Result<HttpJsonResponse, String> {
     let client = reqwest::Client::new();
-    let res = client
+    let mut req = client
         .get(&url)
-        .header("Authorization", format!("Bearer {}", token))
-        .send()
-        .await
-        .map_err(|e| e.to_string())?;
+        .header("Authorization", format!("Bearer {}", token));
+    for (name, value) in headers.unwrap_or_default() {
+        req = req.header(name, value);
+    }
+    let res = req.send().await.map_err(|e| e.to_string())?;
 
     let status = res.status().as_u16();
     let headers = collect_headers(&res);

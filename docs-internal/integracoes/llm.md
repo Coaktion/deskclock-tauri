@@ -145,6 +145,10 @@ Hoje só o Groq tem `extras`, e cada chave tem motivo:
 | `max_completion_tokens: 220` | o teto que o parágrafo cabe, no nome que a família gpt-5 aceita |
 | `temperature: 0.2` | o Groq aceita, e resumo de registro de trabalho não quer criatividade |
 
+**`modelsHeaders` é o equivalente para o `GET /models`**, e só a Anthropic tem: ali a listagem
+responde pela API nativa, que exige `anthropic-version` e devolve erro sem ele — mesmo com chave
+válida. O chat passa pela camada compatível com a OpenAI e não recebe esse cabeçalho.
+
 ---
 
 ## Por que a chamada passa pelo Rust
