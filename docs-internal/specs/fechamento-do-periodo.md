@@ -151,22 +151,22 @@ transporte automático. Recorrente e período não acumulam.
 
 ## Andamento
 
-| Task                             | Status   | Commit | Observação                                       |
-| -------------------------------- | -------- | ------ | ------------------------------------------------ |
-| T1 Pausa com intervalo real      | feito    | ver T1 | D1=(a), migration 019; achados abaixo            |
-| T2 Troca em um clique            | pendente | —      | D2 em aberto                                     |
-| T3 Uma regra para parar          | pendente | —      | D3 em aberto                                     |
-| T4 Cancelar com desfazer         | pendente | —      | —                                                |
-| T5 Histórico: envio e pendências | pendente | —      | decisão sobre reenvio                            |
-| T6 Edição em lote                | pendente | —      | melhor depois de T5                              |
-| T7 Lançamento manual e lacunas   | pendente | —      | D7 em aberto; lacunas confiáveis só depois de T1 |
-| T8 Rede contra esquecimento      | pendente | —      | D8 em aberto                                     |
-| T9 Planejadas atrasadas          | pendente | —      | —                                                |
-| T10 Ajustes pequenos             | pendente | —      | —                                                |
+| Task                             | Status   | Commit  | Observação                                       |
+| -------------------------------- | -------- | ------- | ------------------------------------------------ |
+| T1 Pausa com intervalo real      | feito    | 56890c8 | D1=(a), migration 019; achados abaixo            |
+| T2 Troca em um clique            | pendente | —       | D2 em aberto                                     |
+| T3 Uma regra para parar          | pendente | —       | D3 em aberto                                     |
+| T4 Cancelar com desfazer         | pendente | —       | —                                                |
+| T5 Histórico: envio e pendências | pendente | —       | decisão sobre reenvio                            |
+| T6 Edição em lote                | pendente | —       | melhor depois de T5                              |
+| T7 Lançamento manual e lacunas   | pendente | —       | D7 em aberto; lacunas confiáveis só depois de T1 |
+| T8 Rede contra esquecimento      | pendente | —       | D8 em aberto                                     |
+| T9 Planejadas atrasadas          | pendente | —       | —                                                |
+| T10 Ajustes pequenos             | pendente | —       | —                                                |
 
 **T1 (2026-12-20), achados e pendências:**
 
-- Testado pelo usuário no app e aprovado. Commit na branch: ver `git log --grep "real intervals"`.
+- Testado pelo usuário no app e aprovado (commit 56890c8).
 - O `id` da tarefa ativa **muda ao retomar**: quem casa por `runningTask.id` quebra. O
   `useMeetingTracker` já foi corrigido; código novo deve seguir a cadeia (`getExecutionSegments`).
 - A API/MCP não expõem `continuesTaskId`; `resume` devolve o registro novo (id diferente).
