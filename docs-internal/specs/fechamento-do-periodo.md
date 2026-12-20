@@ -167,7 +167,7 @@ transporte automático. Recorrente e período não acumulam.
 | Task                             | Status   | Commit  | Observação                                       |
 | -------------------------------- | -------- | ------- | ------------------------------------------------ |
 | T1 Pausa com intervalo real      | feito    | 56890c8 | D1=(a), migration 019; achados abaixo            |
-| T2 Troca em um clique            | feito    | —       | D2=Concluída; desfazer abre trecho se enviada    |
+| T2 Troca em um clique            | feito    | 30b1e3f | D2=Concluída; desfazer abre trecho se enviada    |
 | T3 Uma regra para parar          | pendente | —       | D3 em aberto                                     |
 | T4 Cancelar com desfazer         | pendente | —       | —                                                |
 | T5 Histórico: envio e pendências | pendente | —       | decisão sobre reenvio                            |
