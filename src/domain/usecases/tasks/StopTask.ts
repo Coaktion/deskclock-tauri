@@ -1,7 +1,7 @@
 import type { ITaskRepository } from "@domain/repositories/ITaskRepository";
 import type { Task } from "@domain/entities/Task";
 import { DomainError } from "@shared/errors";
-import { differenceInSeconds } from "./_helpers";
+import { differenceInSeconds, isClosedPausedSegment } from "./_helpers";
 
 export async function stopTask(
   repo: ITaskRepository,
@@ -22,7 +22,7 @@ export async function stopTask(
   const updated: Task = {
     ...task,
     status: "completed",
-    endTime: endTimeISO,
+    endTime: isClosedPausedSegment(task) ? task.endTime : endTimeISO,
     durationSeconds: total,
     updatedAt: nowISO,
   };

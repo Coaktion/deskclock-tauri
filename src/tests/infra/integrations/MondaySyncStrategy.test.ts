@@ -213,12 +213,33 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      const result = await strategy.runPerTask(task);
+      const result = await strategy.runPerTask([task]);
 
       expect(result).toMatchObject({ integration: "Monday", count: 1 });
       // t3 é de outro grupo, mas do mesmo projeto: precisa entrar para que o item
       // que a contém seja reconciliado caso alguma tarefa tenha trocado de grupo
       expect(sendMock.mock.calls[0][0].map((t) => t.id)).toEqual(["t1", "t2", "t3"]);
+    });
+
+    it("execução com pausa: um upsert só, com o último trecho, e marca os trechos enviados", async () => {
+      const first = makeTask({ id: "seg-1", durationSeconds: 3 * 3600 });
+      const last = makeTask({ id: "seg-2", durationSeconds: 3600, continuesTaskId: "seg-1" });
+      const { taskRepo, logRepo, itemRepo } = makeDeps([first, last]);
+      const strategy = new MondaySyncStrategy(
+        makeConfig(),
+        taskRepo,
+        logRepo,
+        itemRepo,
+        makeFieldRepo(),
+        makeCategoryRepo()
+      );
+
+      const result = await strategy.runPerTask([first, last]);
+
+      expect(sendMock).toHaveBeenCalledOnce();
+      expect(sendMock.mock.calls[0][0].map((t) => t.id)).toEqual(["seg-2", "seg-1"]);
+      expect(logRepo.markSent).toHaveBeenCalledWith(["seg-2", "seg-1"], "monday");
+      expect(result).toMatchObject({ integration: "Monday", count: 1 });
     });
 
     it("tarefa recusada pelo sender não é marcada como enviada", async () => {
@@ -240,7 +261,7 @@ describe("MondaySyncStrategy", () => {
         itemRepo,
         makeFieldRepo(),
         makeCategoryRepo()
-      ).runPerTask(task);
+      ).runPerTask([task]);
 
       expect(result.count).toBe(0);
       expect(result.warning).toContain("informe o motivo");
@@ -265,7 +286,7 @@ describe("MondaySyncStrategy", () => {
         itemRepo,
         makeFieldRepo(),
         makeCategoryRepo()
-      ).runPerTask(task);
+      ).runPerTask([task]);
 
       expect(result.count).toBe(1);
       expect(logRepo.markSent).toHaveBeenCalledWith(["t1"], "monday");
@@ -290,7 +311,7 @@ describe("MondaySyncStrategy", () => {
         itemRepo,
         makeFieldRepo(),
         makeCategoryRepo()
-      ).runPerTask(task);
+      ).runPerTask([task]);
 
       expect(result.error?.message).toContain("Failed to fetch");
       expect(result.warning).toBeUndefined();
@@ -312,7 +333,7 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      await strategy.runPerTask(task);
+      await strategy.runPerTask([task]);
 
       expect(sendMock.mock.calls[0][0].map((t) => t.id)).toEqual(["t1"]);
     });
@@ -329,7 +350,7 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      await strategy.runPerTask(task);
+      await strategy.runPerTask([task]);
 
       expect(sendMock.mock.calls[0][0].map((t) => t.id)).toEqual(["t1"]);
     });
@@ -349,7 +370,7 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      await strategy.runPerTask(task);
+      await strategy.runPerTask([task]);
 
       expect(sendMock.mock.calls[0][0].map((t) => t.id)).toEqual(["t1"]);
     });
@@ -365,7 +386,7 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      const result = await strategy.runPerTask(makeTask());
+      const result = await strategy.runPerTask([makeTask()]);
 
       expect(result.warning).toContain("não está mapeado");
       expect(result.count).toBe(0);
@@ -384,7 +405,7 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      const result = await strategy.runPerTask(makeTask({ projectId: null }));
+      const result = await strategy.runPerTask([makeTask({ projectId: null })]);
 
       expect(result.warning).toContain("projeto");
       expect(result.count).toBe(0);
@@ -404,7 +425,7 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      const result = await strategy.runPerTask(task);
+      const result = await strategy.runPerTask([task]);
 
       expect(result.error?.message).toBe("Monday fora do ar");
       expect(logRepo.markSent).not.toHaveBeenCalled();
@@ -421,7 +442,7 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      const result = await strategy.runPerTask(makeTask({ workspaceId: "ws-pessoal" }));
+      const result = await strategy.runPerTask([makeTask({ workspaceId: "ws-pessoal" })]);
 
       expect(result.count).toBe(0);
       // Sem `warning` de propósito: a hora pessoal não é assunto do Monday, e
@@ -444,7 +465,7 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      await strategy.runPerTask(task);
+      await strategy.runPerTask([task]);
 
       expect(taskRepo.findByDateRange).toHaveBeenCalledWith(
         expect.any(String),
@@ -465,7 +486,7 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      const result = await strategy.runPerTask(task);
+      const result = await strategy.runPerTask([task]);
 
       expect(result.count).toBe(1);
       expect(taskRepo.findByDateRange).toHaveBeenCalledWith(
@@ -488,7 +509,7 @@ describe("MondaySyncStrategy", () => {
         makeCategoryRepo()
       );
 
-      await strategy.runPerTask(task);
+      await strategy.runPerTask([task]);
 
       expect(logRepo.markSent).toHaveBeenCalledWith(["t1"], "monday");
       expect(config.set).toHaveBeenCalledWith("mondayDailySyncLastTimestamp", expect.any(String));

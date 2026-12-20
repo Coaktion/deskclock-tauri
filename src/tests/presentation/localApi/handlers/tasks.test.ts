@@ -156,6 +156,19 @@ describe("tasks.pause, tasks.resume e tasks.toggle", () => {
     expect(deps.running.pauseTask).not.toHaveBeenCalled();
   });
 
+  it("retomar devolve o registro novo que continua a pausada", async () => {
+    // Retomar abre um registro (§6.1): o id da resposta é o do trecho em execução.
+    const deps = makeDeps({
+      running: { runningTask: makeTask({ id: "seg-1", status: "paused" }) },
+    });
+    vi.mocked(deps.running.resumeTask).mockResolvedValue(
+      makeTask({ id: "seg-2", continuesTaskId: "seg-1" })
+    );
+    const result = await dispatchLocalApiRequest(deps, "tasks.resume", {});
+    expect(result.status).toBe(200);
+    expect(result.body).toMatchObject({ id: "seg-2", status: "running" });
+  });
+
   it("toggle retoma a pausada", async () => {
     const deps = makeDeps({ running: { runningTask: makeTask({ status: "paused" }) } });
     vi.mocked(deps.running.resumeTask).mockResolvedValue(makeTask());

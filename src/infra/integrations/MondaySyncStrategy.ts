@@ -104,7 +104,14 @@ export class MondaySyncStrategy implements ISyncStrategy {
     return [task, ...others];
   }
 
-  async runPerTask(task: Task): Promise<AutoSyncResult> {
+  /**
+   * Uma chamada só, com o último trecho da execução: o escopo do upsert já é o
+   * projeto no dia (`collectSameDayScope`), e os trechos anteriores do mesmo dia
+   * entram nele por serem concluídos. Os que o envio confirmar ganham a marca.
+   */
+  async runPerTask(segments: Task[]): Promise<AutoSyncResult> {
+    const task = segments[segments.length - 1];
+    if (!task) return { integration: this.integrationName, count: 0 };
     // Tarefa de outro workspace não é assunto desta integração — e sai **sem
     // aviso**. O aviso existe para dizer "isto deveria ter subido e não subiu";
     // aqui nada deveria, e reclamar a cada parada num workspace pessoal era
@@ -144,7 +151,11 @@ export class MondaySyncStrategy implements ISyncStrategy {
         };
       }
 
-      await this.logRepo.markSent([task.id], MONDAY_LOG_KEY);
+      const segmentIds = new Set(segments.map((t) => t.id));
+      await this.logRepo.markSent(
+        outcome.sentTaskIds.filter((id) => segmentIds.has(id)),
+        MONDAY_LOG_KEY
+      );
 
       // O escopo enviado é o dia inteiro do projeto (`collectSameDayScope`), não
       // só esta tarefa: outro grupo pode ficar pendente enquanto esta sobe.

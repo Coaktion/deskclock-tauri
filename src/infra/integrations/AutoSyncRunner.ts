@@ -16,9 +16,9 @@ export class AutoSyncRunner {
     return this.version;
   }
 
-  async runPerTask(task: Task): Promise<AutoSyncResult[]> {
+  async runPerTask(segments: Task[]): Promise<AutoSyncResult[]> {
     const active = this.strategies.filter((s) => s.isPerTaskEnabled());
-    return this.withTracking(active, (s) => s.runPerTask(task));
+    return this.withTracking(active, (s) => s.runPerTask(segments));
   }
 
   async runDaily(endDateISO: string): Promise<AutoSyncResult[]> {

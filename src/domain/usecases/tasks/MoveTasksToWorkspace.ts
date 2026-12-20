@@ -91,7 +91,14 @@ export async function moveTasksToWorkspace(
       updatedAt: nowISO,
     };
     if (plan.mode === "copy") {
-      await deps.taskRepo.save({ ...moved, id: generateUUID(), createdAt: nowISO });
+      // A cópia é registro avulso: herdar `continuesTaskId` a poria na execução
+      // do original, em outro workspace.
+      await deps.taskRepo.save({
+        ...moved,
+        id: generateUUID(),
+        createdAt: nowISO,
+        continuesTaskId: null,
+      });
     } else {
       await deps.taskRepo.update(moved);
     }

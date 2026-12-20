@@ -18,6 +18,7 @@ interface TaskRow {
   created_at: string;
   updated_at: string;
   planned_task_id: string | null;
+  continues_task_id: string | null;
 }
 
 interface LastCompletedRow {
@@ -39,6 +40,7 @@ function rowToTask(r: TaskRow): Task {
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     plannedTaskId: r.planned_task_id,
+    continuesTaskId: r.continues_task_id,
     customValues: {},
   };
 }
@@ -65,8 +67,8 @@ export class TaskRepository implements ITaskRepository {
     await db.execute(
       `INSERT INTO tasks
         (id, workspace_id, name, project_id, category_id, billable, start_time, end_time,
-         duration_seconds, status, created_at, updated_at, planned_task_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+         duration_seconds, status, created_at, updated_at, planned_task_id, continues_task_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
       [
         task.id,
         task.workspaceId,
@@ -81,6 +83,7 @@ export class TaskRepository implements ITaskRepository {
         task.createdAt,
         task.updatedAt,
         task.plannedTaskId ?? null,
+        task.continuesTaskId ?? null,
       ]
     );
     await saveCustomValues(db, "task_custom_values", "task_id", task.id, task.customValues);
@@ -89,9 +92,10 @@ export class TaskRepository implements ITaskRepository {
   async update(task: Task): Promise<void> {
     const db = await getDb();
     await db.execute(
-      // planned_task_id fica fora do UPDATE: é a origem da execução, imutável
-      // depois do início. Incluí-lo faria todo caller que monta uma Task sem o
-      // campo (edição, merge, regras pós-parada) apagar o vínculo sem querer.
+      // planned_task_id e continues_task_id ficam fora do UPDATE: são a origem da
+      // execução e o trecho anterior, imutáveis depois do início. Incluí-los faria
+      // todo caller que monta uma Task sem o campo (edição, merge, regras
+      // pós-parada) apagar o vínculo sem querer.
       //
       // workspace_id entra: é o que mover entre workspaces altera.
       `UPDATE tasks SET

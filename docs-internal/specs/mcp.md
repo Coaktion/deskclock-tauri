@@ -304,8 +304,9 @@ testes dos handlers TS. Verificação manual por cliente MCP real na porta 27421
   (`"true"`/`"false"`), como a query string chega ao `billableFilter`. `get_totals` e
   `get_week_totals` mandam as chaves de `PeriodQuery`/`WeekQuery`.
 - **`get_week_totals` não é `get_totals` da semana** (achado da revisão). O `getWeekTotal` soma o
-  `findByDateRange` **sem filtro de status**: a tarefa ativa (em execução ou pausada) entra com o
-  `durationSeconds` acumulado até a última pausa, e o dia dela conta em `daysWorked`. O
+  `findByDateRange` **sem filtro de status**: a tarefa ativa entra com o `durationSeconds` gravado
+  — a pausada com o do trecho até a pausa; a em execução com 0, porque retomar abre um registro novo
+  e os trechos anteriores já entram como concluídos (§6.1) —, e o dia dela conta em `daysWorked`. O
   `totals.period` usa `searchTasks`, só concluídas. Com tarefa ativa, as duas tools divergem para os
   mesmos dias — a descrição do `get_week_totals` diz isso; a regra é a da tela de Tarefas e não muda.
 - **Campos comuns num struct só.** Projeto (id/nome), categoria (id/nome), `billable` e `workspaceId`

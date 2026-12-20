@@ -2004,9 +2004,10 @@ impl DeskClockMcp {
 
     #[tool(
         name = "pause_task",
-        description = "Pause the running task. The paused time is not counted; \
-            resume_task continues the same task. Errors if no task is running (including \
-            when it is already paused). Returns the task with `status: \"paused\"`.",
+        description = "Pause the running task. The record keeps its start and ends at the \
+            pause (`endTime`); the paused time is not counted. Errors if no task is running \
+            (including when it is already paused). Returns the task with \
+            `status: \"paused\"`.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -2020,8 +2021,10 @@ impl DeskClockMcp {
 
     #[tool(
         name = "resume_task",
-        description = "Resume the paused task. Errors if there is no paused task \
-            (including when it is already running). Returns the task with \
+        description = "Resume the paused task. Resuming opens a new record with the same \
+            data, starting now, and the paused one is saved as completed (each stretch keeps \
+            its real times); the new record has a different id. Errors if there is no paused \
+            task (including when it is already running). Returns the new record with \
             `status: \"running\"`.",
         annotations(
             read_only_hint = false,
@@ -2042,9 +2045,12 @@ impl DeskClockMcp {
             `completed` true (the default) the task's planned task, if any, is marked as \
             done for today and the task is sent in the background to the integrations \
             the user set to send automatically per task, if any; with false the time is \
-            still saved, but the planned task stays pending and nothing is sent. Errors if there is no active task. Returns \
-            `task`: the saved record (`durationSeconds`, `endTime`), or null when it was \
-            discarded.",
+            still saved, but the planned task stays pending and nothing is sent. If the task \
+            was paused and resumed, these rules apply to the whole run: the 1-minute discard \
+            and the rounding act only on the last stretch, and every stretch not yet sent is \
+            sent. Errors if there is no active task. Returns `task`: the saved record \
+            (`durationSeconds`, `endTime`) — the latest stretch that remains when the last \
+            one was discarded —, or null when nothing was kept.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

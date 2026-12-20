@@ -18,6 +18,7 @@
 | duration_seconds | integer \| null | Calculado: end_time - start_time |
 | status | enum | `running` \| `paused` \| `completed` |
 | planned_task_id | UUID \| null | Referência lógica à PlannedTask de origem (**sem FK**); `null` = tarefa solta |
+| continues_task_id | UUID \| null | Trecho que este registro continua (retomar de uma pausa, **sem FK**); `null` = início de execução. Migration 019, imutável |
 | created_at | datetime | Auto |
 | updated_at | datetime | Auto |
 
@@ -95,6 +96,17 @@
 > sucesso na tarefa aparecer como erro na tela. O caminho existe nas duas janelas —
 > `updateActiveTask` (que cobre a janela principal e o Omnibox) e o `handleUpdate`
 > do popup —, cada uma com o mesmo fallback no `plannedTaskId` da própria tarefa.
+
+> **Uma execução pode ter vários registros (migration 019).** Retomar uma pausa abre um
+> registro novo com `continues_task_id` apontando para o pausado (§6.1); a cadeia, lida por
+> `getExecutionSegments`, é o que o Parar final trata como uma execução só (regras de parada,
+> envio) e o que o cronômetro soma. O vínculo mora no banco porque o popup pausa e retoma na
+> própria janela, e um vínculo em memória não sobreviveria a reabrir o app. Como o
+> `planned_task_id`, a coluna fica **fora do `UPDATE`**: quem monta uma `Task` para editar ou
+> aplicar regras não a conhece. A cadeia termina no primeiro elo que falta — trecho excluído,
+> mesclado ou descartado sai dela —, e a **cópia** para outro workspace nasce sem o vínculo. Com
+> trecho fechado, a pausada tem `end_time` preenchido; `paused` com `end_time` nulo é a pausada de
+> antes da 019, que retoma no lugar.
 
 ### 4.2 PlannedTask (Tarefa planejada)
 

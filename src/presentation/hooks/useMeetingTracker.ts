@@ -247,11 +247,16 @@ export function useMeetingTracker() {
       const m = meetings.find((mm) => mm.calendarEventId === calendarEventId);
       if (!m) return;
 
-      // Se outra reunião está em execução, encerra o rastreamento dela.
-      const running = runningTaskRef.current;
-      if (running) {
-        const prev = meetings.find((mm) => mm.startedTaskId === running.id && !mm.ended);
-        if (prev) await trackedMeetingRepo.upsert({ ...prev, ended: true });
+      // Se outra reunião está em execução, encerra o rastreamento dela. Não pelo
+      // id da tarefa: retomar uma pausa abre um registro novo (§6.1) e o
+      // `startedTaskId` fica no trecho anterior. Toda reunião iniciada e não
+      // encerrada é a da execução em curso — parar encerra todas —, e a troca
+      // abaixo a encerra.
+      if (runningTaskRef.current) {
+        const started = meetings.filter(
+          (mm) => mm.startedTaskId && !mm.ended && mm.calendarEventId !== calendarEventId
+        );
+        for (const prev of started) await trackedMeetingRepo.upsert({ ...prev, ended: true });
       }
 
       // Projeto, categoria, campos personalizados e vínculo saem da planejada de

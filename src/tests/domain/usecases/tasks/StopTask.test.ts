@@ -90,6 +90,24 @@ describe("stopTask", () => {
     expect(result.durationSeconds).toBe(300);
   });
 
+  it("pausada com trecho fechado termina na hora da pausa, qualquer que seja o fim pedido", async () => {
+    const pausedAt = "2026-04-08T12:00:00.000Z";
+    const task = makeTask({ status: "paused", endTime: pausedAt, durationSeconds: 300 });
+    const repo: ITaskRepository = {
+      save: vi.fn(),
+      update: vi.fn(async () => undefined),
+      findById: vi.fn(async () => task),
+      findByStatus: vi.fn(async () => []),
+      findByDateRange: vi.fn(async () => []),
+      findLastDayWithCompletedTasks: vi.fn(async () => null),
+      delete: vi.fn(),
+      deleteMany: vi.fn(),
+    };
+    const result = await stopTask(repo, "t1", "2026-04-08T14:00:00.000Z");
+    expect(result.endTime).toBe(pausedAt);
+    expect(result.durationSeconds).toBe(300);
+  });
+
   it("usa endTimeISO fornecido para endTime e cálculo de duração", async () => {
     const task = makeTask({ durationSeconds: 0, startTime: "2026-04-08T09:00:00.000Z" });
     const repo: ITaskRepository = {

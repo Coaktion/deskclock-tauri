@@ -11,6 +11,10 @@ export interface ISyncStrategy {
   readonly integrationName: string;
   isPerTaskEnabled(): boolean;
   isDailyEnabled(): boolean;
-  runPerTask(task: Task): Promise<AutoSyncResult>;
+  /**
+   * Envio por tarefa de uma execução: os trechos que a pausa separou (§6.1), do
+   * mais antigo ao mais novo. Uma execução sem pausa é a lista de um item.
+   */
+  runPerTask(segments: Task[]): Promise<AutoSyncResult>;
   runDaily(endDateISO: string): Promise<AutoSyncResult>;
 }

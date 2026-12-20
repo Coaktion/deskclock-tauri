@@ -203,7 +203,7 @@ pub async fn post_pause(State(state): State<Arc<ApiState>>) -> Response {
     path = "/tasks/resume",
     tag = "tasks",
     responses(
-        (status = 200, description = "Tarefa retomada", body = TaskDto),
+        (status = 200, description = "Registro novo em execução: retomar conclui o trecho pausado e abre outro", body = TaskDto),
         (status = 404, description = "Nenhuma tarefa pausada", body = ErrorResponse)
     )
 )]

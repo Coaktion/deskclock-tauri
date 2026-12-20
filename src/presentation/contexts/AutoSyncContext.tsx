@@ -25,7 +25,8 @@ import type { ISyncStrategy, AutoSyncResult } from "@domain/integrations/ISyncSt
 import type { Task } from "@domain/entities/Task";
 
 export interface AutoSyncApi {
-  runPerTask(task: Task): Promise<AutoSyncResult[]>;
+  /** Os trechos da execução parada — ver `ISyncStrategy.runPerTask`. */
+  runPerTask(segments: Task[]): Promise<AutoSyncResult[]>;
   runDaily(endDateISO: string): Promise<AutoSyncResult[]>;
   /** Envio diário de uma integração só — o "Enviar agora" de cada card. */
   runDailyFor(integrationName: string, endDateISO: string): Promise<AutoSyncResult | null>;
@@ -85,7 +86,7 @@ export function AutoSyncProvider({
 
   const defaults = useMemo<AutoSyncApi>(
     () => ({
-      runPerTask: (t) => runner.runPerTask(t),
+      runPerTask: (segments) => runner.runPerTask(segments),
       runDaily: (d) => runner.runDaily(d),
       runDailyFor: (name, d) => runner.runDailyFor(name, d),
       isDailyEnabled: (name) => runner.isDailyEnabled(name),

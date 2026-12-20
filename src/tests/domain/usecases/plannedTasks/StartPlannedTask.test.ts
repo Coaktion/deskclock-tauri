@@ -102,6 +102,39 @@ describe("startPlannedTask", () => {
     );
   });
 
+  it("pausada com trecho fechado é encerrada na hora da pausa", async () => {
+    const planned = makePlannedTask();
+    const plannedRepo = makePlannedRepo({ findById: vi.fn(async () => planned) });
+    const pausedAt = "2026-01-01T08:00:00.000Z";
+    const paused = {
+      id: "old",
+      workspaceId: "ws-1",
+      name: null,
+      projectId: null,
+      categoryId: null,
+      billable: true,
+      startTime: "2026-01-01T07:00:00.000Z",
+      endTime: pausedAt,
+      durationSeconds: 3600,
+      status: "paused" as const,
+      createdAt: NOW,
+      updatedAt: NOW,
+      customValues: {},
+    };
+    const taskRepo = makeTaskRepo({
+      findByStatus: vi.fn(async (status) => (status === "paused" ? [paused] : [])),
+    });
+    await startPlannedTask(plannedRepo, taskRepo, "pt1", NOW);
+    expect(taskRepo.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "old",
+        status: "completed",
+        endTime: pausedAt,
+        durationSeconds: 3600,
+      })
+    );
+  });
+
   it("copia os valores personalizados da planejada", async () => {
     // É por isso que `planned_task_custom_values` existe: dar Play já traz o
     // valor preenchido, sem o usuário reinformar.

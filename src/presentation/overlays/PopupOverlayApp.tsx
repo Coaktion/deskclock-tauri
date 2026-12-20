@@ -23,6 +23,7 @@ import {
   type TaskStoppedPayload,
 } from "@shared/types/overlayEvents";
 import { useAppearanceSync } from "@presentation/hooks/useAppearanceSync";
+import { notifyTasksChanged } from "@shared/utils/taskSync";
 import { POPUP_SIZE } from "@shared/utils/windowPosition";
 import type { PlannedTask, PlannedTaskAction } from "@domain/entities/PlannedTask";
 import { PopupOverlayContent, type PopupStartTaskInput } from "./PopupOverlayContent";
@@ -268,12 +269,16 @@ function PopupOverlayAppInner() {
 
   const handleResume = useCallback(async () => {
     if (!runningTask) return;
-    const updated = await resumeTaskUC(taskRepo, runningTask.id, new Date().toISOString());
-    setRunningTask(updated);
+    const resumed = await resumeTaskUC(taskRepo, runningTask.id, new Date().toISOString());
+    setRunningTask(resumed);
+    // Retomar abre um registro novo (§6.1): o id muda e a origem não, então o
+    // evento segue sem `plannedTaskId` e a janela principal mantém o vínculo.
     await emit(OVERLAY_EVENTS.RUNNING_TASK_CHANGED, {
-      task: updated,
+      task: resumed,
       source: "overlay",
     } satisfies RunningTaskChangedPayload);
+    // O trecho pausado virou registro concluído — as listas do dia precisam vê-lo.
+    await notifyTasksChanged();
   }, [taskRepo, runningTask]);
 
   const handleStop = useCallback(

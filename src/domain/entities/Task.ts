@@ -29,6 +29,15 @@ export interface Task {
    */
   plannedTaskId?: UUID | null;
   /**
+   * O trecho que este registro continua: retomar uma pausa abre um registro novo
+   * apontando para o pausado (§6.1), e a cadeia inteira é uma execução só — é
+   * sobre ela que o Parar final aplica as regras e que o cronômetro soma.
+   * Imutável como `plannedTaskId`, e opcional pelo mesmo motivo: omitir afirma
+   * "não continua nada", que é a verdade em todo lugar que não retoma pausa.
+   * Persistido desde a migration 019.
+   */
+  continuesTaskId?: UUID | null;
+  /**
    * Campos personalizados, por id do campo. Obrigatório de propósito: é o que
    * faz o compilador apontar todo lugar que constrói uma Task sem decidir o que
    * fazer com os valores — e esquecer um deles significa colapsar grupos

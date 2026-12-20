@@ -38,6 +38,7 @@ vi.mock("@tauri-apps/api/event", () => ({
 
 // O toast abre uma janela do Tauri — fora do alcance do teste e irrelevante aqui.
 vi.mock("@shared/utils/toast", () => ({ showToast: vi.fn(() => Promise.resolve()) }));
+import { showToast } from "@shared/utils/toast";
 
 const NOW = "2026-08-11T10:00:00.000Z";
 
@@ -77,7 +78,10 @@ function makeConfig(overrides: Partial<AppConfig> = {}): ConfigContextValue {
   };
 }
 
-function makeWrapper(taskRepo: ITaskRepository, runPerTask?: () => Promise<never[]>) {
+function makeWrapper(
+  taskRepo: ITaskRepository,
+  runPerTask?: (segments: Task[]) => Promise<never[]>
+) {
   const plannedTaskRepo = {} as IPlannedTaskRepository;
   const configRepo: IConfigRepository = {
     get: vi.fn((_key, defaultValue) => Promise.resolve(defaultValue)),
@@ -113,7 +117,7 @@ function makeWrapper(taskRepo: ITaskRepository, runPerTask?: () => Promise<never
 function renderStopRules(
   taskRepo: ITaskRepository,
   config: ConfigContextValue,
-  runPerTask?: () => Promise<never[]>
+  runPerTask?: (segments: Task[]) => Promise<never[]>
 ) {
   return renderHook(() => usePostStopLogic(config, vi.fn()), {
     wrapper: makeWrapper(taskRepo, runPerTask),
@@ -239,5 +243,74 @@ describe("usePostStopLogic", () => {
 
     expect(discarded).toBeNull();
     expect(calls).toContain(`emit:${OVERLAY_EVENTS.TASKS_CHANGED}`);
+  });
+
+  describe("execução com pausa (trechos ligados por continuesTaskId)", () => {
+    // 9h–12h fechado pela pausa; o último trecho é o que acabou de parar.
+    const previous = task({ id: "seg-1", durationSeconds: 3 * 3600 });
+    function chainRepo(last: Task) {
+      const rows = new Map([previous, last].map((t) => [t.id, t]));
+      return {
+        findById: vi.fn(async (id: string) => rows.get(id) ?? null),
+        update: vi.fn(async (t: Task) => void rows.set(t.id, t)),
+        delete: vi.fn(async (id: string) => void rows.delete(id)),
+      } as unknown as ITaskRepository;
+    }
+
+    it("descarte age só no último trecho; o anterior é enviado e devolvido", async () => {
+      const last = task({ id: "seg-2", continuesTaskId: "seg-1", durationSeconds: 30 });
+      const taskRepo = chainRepo(last);
+      const runPerTask = vi.fn(async (_segments: Task[]) => [] as never[]);
+      const { result } = renderStopRules(
+        taskRepo,
+        makeConfig({ discardTasksUnderOneMinute: true }),
+        runPerTask
+      );
+
+      let final: Task | null | undefined;
+      await act(async () => {
+        final = await result.current.applyStopRules(last, null, true);
+      });
+
+      expect(taskRepo.delete).toHaveBeenCalledWith("seg-2");
+      expect(taskRepo.delete).toHaveBeenCalledTimes(1);
+      expect(final?.id).toBe("seg-1");
+      expect(runPerTask).toHaveBeenCalledWith([previous]);
+      expect(showToast).toHaveBeenCalledTimes(1);
+      expect(showToast).toHaveBeenCalledWith("info", expect.stringContaining("Último trecho"));
+    });
+
+    it("arredondamento age só no último trecho, e o envio leva a execução inteira", async () => {
+      const last = task({ id: "seg-2", continuesTaskId: "seg-1", durationSeconds: 3660 });
+      const taskRepo = chainRepo(last);
+      const runPerTask = vi.fn(async (_segments: Task[]) => [] as never[]);
+      const { result } = renderStopRules(
+        taskRepo,
+        makeConfig({ roundingEnabled: true }),
+        runPerTask
+      );
+
+      await act(async () => {
+        await result.current.applyStopRules(last, null, true);
+      });
+
+      expect(taskRepo.update).toHaveBeenCalledTimes(1);
+      expect(taskRepo.update).toHaveBeenCalledWith(expect.objectContaining({ id: "seg-2" }));
+      const sent = runPerTask.mock.calls[0][0];
+      expect(sent.map((t) => t.id)).toEqual(["seg-1", "seg-2"]);
+      expect(sent[0].durationSeconds).toBe(3 * 3600);
+    });
+
+    it("pendente não envia nenhum trecho", async () => {
+      const last = task({ id: "seg-2", continuesTaskId: "seg-1" });
+      const runPerTask = vi.fn(async (_segments: Task[]) => [] as never[]);
+      const { result } = renderStopRules(chainRepo(last), makeConfig(), runPerTask);
+
+      await act(async () => {
+        await result.current.applyStopRules(last, null, false);
+      });
+
+      expect(runPerTask).not.toHaveBeenCalled();
+    });
   });
 });

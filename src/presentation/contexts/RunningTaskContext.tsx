@@ -16,6 +16,7 @@ import { useOverlaySync } from "@presentation/hooks/useOverlaySync";
 import { useTraySync } from "@presentation/hooks/useTraySync";
 import type { ConfigContextValue } from "@presentation/contexts/ConfigContext";
 import { OVERLAY_EVENTS, type RunningTaskChangedPayload } from "@shared/types/overlayEvents";
+import { notifyTasksChanged } from "@shared/utils/taskSync";
 import { emit } from "@tauri-apps/api/event";
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
 
@@ -58,7 +59,7 @@ export interface RunningTaskContextValue {
   switchToTask: (input: StartInput, options?: StopRulesOptions) => Promise<Task | null>;
   /** Retorna a tarefa pausada, ou null sem tarefa ativa. */
   pauseTask: () => Promise<Task | null>;
-  /** Retorna a tarefa retomada, ou null sem tarefa ativa. */
+  /** Retorna o registro em execução — novo, salvo na pausada antiga (§6.1) —, ou null sem tarefa ativa. */
   resumeTask: () => Promise<Task | null>;
   /** Retorna a tarefa final (após arredondamento), ou null sem tarefa ativa ou quando descartada. */
   stopTask: (
@@ -187,11 +188,16 @@ export function RunningTaskProvider({ children, config }: RunningTaskProviderPro
 
   const resumeTask = useCallback(async (): Promise<Task | null> => {
     if (!runningTask) return null;
-    const updated = await resumeTaskUC(taskRepo, runningTask.id, new Date().toISOString());
-    setRunningTask(updated);
-    await notifyOverlay(updated);
-    return updated;
-  }, [taskRepo, runningTask]);
+    const resumed = await resumeTaskUC(taskRepo, runningTask.id, new Date().toISOString());
+    setRunningTask(resumed);
+    // O id muda (retomar abre um registro novo, §6.1), mas a origem não: o
+    // evento segue sem `plannedTaskId` e o vínculo das outras janelas fica.
+    await notifyOverlay(resumed);
+    // O trecho pausado virou registro concluído — as listas do dia precisam vê-lo.
+    triggerReload();
+    await notifyTasksChanged();
+    return resumed;
+  }, [taskRepo, runningTask, triggerReload]);
 
   const stopTask = useCallback(
     async (

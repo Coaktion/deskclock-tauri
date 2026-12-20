@@ -25,7 +25,53 @@ function makeTask(overrides: Partial<Task> = {}): Task {
 
 const NOW = "2026-04-08T09:10:00.000Z";
 
-describe("resumeTask", () => {
+describe("resumeTask — trecho fechado (pausada com endTime)", () => {
+  it("conclui o trecho pausado e abre um registro novo que o continua", async () => {
+    const paused = makeTask({
+      startTime: "2026-04-08T09:00:00.000Z",
+      endTime: "2026-04-08T09:05:00.000Z",
+      plannedTaskId: "p1",
+      name: "Reunião",
+    });
+    const running: Task = { ...makeTask(), id: "other", status: "running" };
+    const repo: ITaskRepository = {
+      save: vi.fn(async () => undefined),
+      update: vi.fn(async () => undefined),
+      findById: vi.fn(async () => paused),
+      findByStatus: vi.fn(async () => [running]),
+      findByDateRange: vi.fn(async () => []),
+      findLastDayWithCompletedTasks: vi.fn(async () => null),
+      delete: vi.fn(),
+      deleteMany: vi.fn(),
+    };
+    const result = await resumeTask(repo, "t1", NOW);
+
+    expect(repo.update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "other", status: "completed" })
+    );
+    expect(repo.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "t1",
+        status: "completed",
+        startTime: "2026-04-08T09:00:00.000Z",
+        endTime: "2026-04-08T09:05:00.000Z",
+      })
+    );
+    expect(repo.save).toHaveBeenCalledWith(result);
+    expect(result).toMatchObject({
+      status: "running",
+      startTime: NOW,
+      endTime: null,
+      durationSeconds: 0,
+      continuesTaskId: "t1",
+      plannedTaskId: "p1",
+      name: "Reunião",
+    });
+    expect(result.id).not.toBe("t1");
+  });
+});
+
+describe("resumeTask — pausada sem endTime (pré-019, retoma no lugar)", () => {
   it("muda status para running", async () => {
     const task = makeTask();
     const repo: ITaskRepository = {

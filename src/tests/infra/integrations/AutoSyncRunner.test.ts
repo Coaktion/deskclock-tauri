@@ -55,7 +55,7 @@ describe("AutoSyncRunner", () => {
       { integration: "B", count: 0 }
     );
     const runner = new AutoSyncRunner([enabled, disabled]);
-    const results = await runner.runPerTask(makeTask());
+    const results = await runner.runPerTask([makeTask()]);
 
     expect(enabled.runPerTask).toHaveBeenCalledOnce();
     expect(disabled.runPerTask).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ describe("AutoSyncRunner", () => {
       { integration: "A", count: 0 }
     );
     const runner = new AutoSyncRunner([disabled]);
-    const results = await runner.runPerTask(makeTask());
+    const results = await runner.runPerTask([makeTask()]);
     expect(results).toHaveLength(0);
   });
 
@@ -186,8 +186,8 @@ describe("AutoSyncRunner", () => {
     const runner = new AutoSyncRunner([strat]);
     const task = makeTask();
 
-    const p1 = runner.runPerTask(task);
-    const p2 = runner.runPerTask(task);
+    const p1 = runner.runPerTask([task]);
+    const p2 = runner.runPerTask([task]);
     expect(runner.isSyncing("Google Sheets")).toBe(true);
 
     resolveA({ integration: "Google Sheets", count: 1 });
@@ -268,7 +268,7 @@ describe("AutoSyncRunner", () => {
       { integration: "B", count: 0 }
     );
     const runner = new AutoSyncRunner([stratA, stratB]);
-    const results = await runner.runPerTask(makeTask());
+    const results = await runner.runPerTask([makeTask()]);
 
     expect(results).toHaveLength(2);
     expect(results.map((r) => r.integration)).toEqual(["A", "B"]);

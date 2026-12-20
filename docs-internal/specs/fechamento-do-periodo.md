@@ -73,6 +73,15 @@ agrupa iguais; atenção a arredondamento e descarte <1 min passarem a agir por 
 da tarefa (mais fiel, exige migration e muda todo consumidor de intervalo e as integrações).
 **Registros antigos:** não inventar horário; no máximo marcar. **Testar:** o cenário 9–12/13–14.
 
+**Decidido (2026-12-20):** D1 = **(a), retomar cria registro novo**. Pausar fecha o trecho
+(`endTime` = hora da pausa); retomar conclui o trecho **sem regra nenhuma** e abre um registro com
+os mesmos dados. **Regras de parada só no Parar final:** arredondamento e descarte <1 min agem só
+no último trecho; a planejada é concluída uma vez; o envio automático (se Concluída) manda todos os
+trechos da execução ainda não enviados (Monday faz um upsert só). O vínculo entre trechos é a
+coluna `continues_task_id` (migration 019) — aprovada pelo usuário, porque o popup pausa/retoma na
+própria janela e um vínculo em memória não sobreviveria. O cronômetro mostra o total da execução.
+Registro pausado antes da atualização (sem `endTime`) mantém o comportamento antigo.
+
 ### T2 — Trocar de tarefa em um clique
 
 **Entrega:** ▶ de outra tarefa (popup, omnibox, Planejamento, Entradas de hoje) com uma ativa
@@ -144,7 +153,7 @@ transporte automático. Recorrente e período não acumulam.
 
 | Task                             | Status   | Commit | Observação                                       |
 | -------------------------------- | -------- | ------ | ------------------------------------------------ |
-| T1 Pausa com intervalo real      | pendente | —      | D1 em aberto                                     |
+| T1 Pausa com intervalo real      | feito    | ver T1 | D1=(a), migration 019; achados abaixo            |
 | T2 Troca em um clique            | pendente | —      | D2 em aberto                                     |
 | T3 Uma regra para parar          | pendente | —      | D3 em aberto                                     |
 | T4 Cancelar com desfazer         | pendente | —      | —                                                |
@@ -155,5 +164,17 @@ transporte automático. Recorrente e período não acumulam.
 | T9 Planejadas atrasadas          | pendente | —      | —                                                |
 | T10 Ajustes pequenos             | pendente | —      | —                                                |
 
-**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão de
-início: T1, porque lacunas, sobreposição e linha do tempo dependem de intervalos corretos.
+**T1 (2026-12-20), achados e pendências:**
+
+- Testado pelo usuário no app e aprovado. Commit na branch: ver `git log --grep "real intervals"`.
+- O `id` da tarefa ativa **muda ao retomar**: quem casa por `runningTask.id` quebra. O
+  `useMeetingTracker` já foi corrigido; código novo deve seguir a cadeia (`getExecutionSegments`).
+- A API/MCP não expõem `continuesTaskId`; `resume` devolve o registro novo (id diferente).
+- Dívidas apontadas pelo reviewer e deixadas para depois: extrair o passo descarte/arredondamento
+  de `applyStopRules` (já acima do limite antes da T1); expor o total anterior da execução uma vez
+  pelo `RunningTaskContext` em vez de cada `useTaskTimer` ler a cadeia; testes de wiring de
+  `SheetsSyncStrategy`/`ClockifySyncStrategy` (lacuna anterior à T1).
+- Fora de escopo, anterior à T1: `startPlannedTask` não grava `plannedTaskId` na tarefa criada.
+
+**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T2
+(troca em um clique, D2 em aberto) ou T7 (lacunas), que agora podem confiar nos intervalos.

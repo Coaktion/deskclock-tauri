@@ -20,7 +20,25 @@
   (`ShareTaskModal`, em "Iniciar agora"). Nos três a troca é intencional e anunciada antes do clique —
   nenhum deles pergunta "tem certeza?" (§1 do CLAUDE.md).
 - Timer começa imediatamente ao clicar "Iniciar", sem exigir dados.
-- Pausar preserva a duração acumulada. Retomar continua de onde parou.
+- **Pausar fecha o trecho; retomar abre outro registro** (T1 de `specs/fechamento-do-periodo.md`).
+  Pausar grava `endTime` = hora da pausa e mantém o `startTime`; retomar conclui o trecho pausado e
+  cria um registro novo, a partir de agora, com os mesmos dados (workspace, nome, projeto, categoria,
+  billable, campos personalizados, planejada de origem) e `continuesTaskId` apontando para o pausado.
+  Assim 9h–12h + 13h–14h vira dois registros com os horários que aconteceram — antes o `startTime`
+  era regravado e aparecia `13:00–17:00`. Parar uma tarefa pausada a encerra na hora da pausa: o
+  tempo parado não foi trabalhado. A tela Tarefas agrupa os trechos iguais (§6.3).
+- **Os trechos ligados formam uma execução, e as regras de parada valem para ela, no Parar final.**
+  Retomar conclui o trecho sem regra nenhuma. No Parar: descarte <1 min e arredondamento agem **só no
+  último trecho**; a planejada é concluída uma vez; o envio automático (se Concluída) manda **todos os
+  trechos ainda não enviados** — Sheets e Clockify um registro por trecho, pulando o que o envio diário
+  já levou durante a pausa; o Monday faz um upsert só. Se o último trecho cai no descarte, os
+  anteriores continuam valendo (planejada e envio seguem para eles), e o Parar devolve o trecho mais
+  recente que sobrou. **O cronômetro mostra o total da execução**, não só o do trecho corrente.
+- Iniciar outra tarefa com uma pausada ativa também a encerra na hora da pausa
+  (`closeActiveTask`).
+- **Pausada de antes da atualização** (status `paused` sem `endTime`) mantém o comportamento antigo:
+  o `startTime` dela já foi regravado e o início real se perdeu, então ela retoma no lugar e não se
+  inventa horário.
 
 ### 6.2 Billable
 - Ao selecionar uma Categoria, o campo billable é preenchido com `category.default_billable`.

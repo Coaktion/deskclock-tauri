@@ -54,11 +54,12 @@ describe("pauseTask", () => {
     expect(result.durationSeconds).toBe(90); // 30 + 60
   });
 
-  it("atualiza startTime para now ao pausar", async () => {
+  it("fecha o trecho: mantém o início e grava o fim na hora da pausa", async () => {
     const task = makeTask({ startTime: START });
     const repo = makeRepo(task);
     const result = await pauseTask(repo, "t1", NOW);
-    expect(result.startTime).toBe(NOW);
+    expect(result.startTime).toBe(START);
+    expect(result.endTime).toBe(NOW);
   });
 
   it("chama repository.update", async () => {

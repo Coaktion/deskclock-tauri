@@ -1,0 +1,19 @@
+-- Vínculo entre um trecho de execução e o trecho que ele continua.
+--
+-- Pausar regravava o `start_time` para a hora da pausa e retomar o regravava de
+-- novo: 9h–12h, pausa, 13h–14h aparecia como 13:00–17:00. A duração ficava certa
+-- num intervalo que não aconteceu. Agora pausar fecha o trecho (`end_time` = hora
+-- da pausa) e retomar abre um registro novo apontando para o pausado. As regras
+-- de parada (descarte, arredondamento, conclusão da planejada, envio por tarefa)
+-- valem no Parar final para a execução inteira, e o cronômetro mostra o total —
+-- os dois precisam saber quais registros são a mesma execução.
+--
+-- O vínculo precisa estar no banco, e não em memória: o popup pausa e retoma na
+-- própria janela, onde um vínculo guardado no contexto da janela principal não o
+-- veria, e reabrir o app no meio da execução perderia a cadeia.
+--
+-- Backfill NULL é intencional: registro já gravado não continua nada que se
+-- possa recuperar, e a pausada antiga (sem `end_time`) segue retomando no lugar.
+-- Sem FK por consistência com o resto do schema, e porque excluir um trecho não
+-- deve impedir os outros de existirem.
+ALTER TABLE tasks ADD COLUMN continues_task_id TEXT;

@@ -2,7 +2,7 @@ import type { ITaskRepository } from "@domain/repositories/ITaskRepository";
 import type { Task } from "@domain/entities/Task";
 import type { CustomValues } from "@domain/entities/CustomField";
 import { generateUUID } from "@shared/utils/uuid";
-import { effectiveDuration } from "./_helpers";
+import { closeActiveTask } from "./_helpers";
 
 interface StartTaskInput {
   workspaceId: string;
@@ -27,17 +27,7 @@ export async function startTask(
     repo.findByStatus("paused"),
   ]);
   const active = [...running, ...paused];
-  await Promise.all(
-    active.map((t) =>
-      repo.update({
-        ...t,
-        status: "completed",
-        endTime: nowISO,
-        durationSeconds: effectiveDuration(t, nowISO),
-        updatedAt: nowISO,
-      })
-    )
-  );
+  await Promise.all(active.map((t) => repo.update(closeActiveTask(t, nowISO))));
 
   const task: Task = {
     id: generateUUID(),

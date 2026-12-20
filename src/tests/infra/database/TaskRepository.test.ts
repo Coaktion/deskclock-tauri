@@ -29,6 +29,7 @@ function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
     created_at: "2026-04-08T09:00:00.000Z",
     updated_at: "2026-04-08T10:00:00.000Z",
     planned_task_id: null,
+    continues_task_id: null,
     ...overrides,
   };
 }
@@ -82,6 +83,14 @@ describe("TaskRepository", () => {
       const repo = new TaskRepository();
       const task = await repo.findById("t1");
       expect(task?.plannedTaskId).toBe("pt-1");
+    });
+
+    it("mapeia o trecho que o registro continua", async () => {
+      mockDb.select.mockResolvedValueOnce([makeRow({ continues_task_id: "seg-1" })]);
+      mockDb.select.mockResolvedValueOnce([]);
+      const repo = new TaskRepository();
+      const task = await repo.findById("t1");
+      expect(task?.continuesTaskId).toBe("seg-1");
     });
 
     it("retorna null quando não encontrada", async () => {
@@ -278,6 +287,14 @@ describe("TaskRepository", () => {
       expect(args[args.length - 1]).toBeNull();
     });
 
+    it("persiste o trecho que o registro continua", async () => {
+      const repo = new TaskRepository();
+      await repo.save(makeTask({ continuesTaskId: "seg-1" }));
+      const [sql, args] = mockDb.execute.mock.calls[0] as [string, unknown[]];
+      expect(sql).toContain("continues_task_id");
+      expect(args[args.length - 1]).toBe("seg-1");
+    });
+
     it("grava os valores personalizados junto com a tarefa", async () => {
       const repo = new TaskRepository();
       await repo.save(makeTask({ customValues: { "f-stage": "o1" } }));
@@ -304,6 +321,14 @@ describe("TaskRepository", () => {
       const [sql, args] = mockDb.execute.mock.calls[0] as [string, unknown[]];
       expect(sql).not.toContain("planned_task_id");
       expect(args).not.toContain("pt-1");
+    });
+
+    it("NÃO toca continues_task_id — o trecho anterior é imutável", async () => {
+      const repo = new TaskRepository();
+      await repo.update(makeTask({ continuesTaskId: "seg-1" }));
+      const [sql, args] = mockDb.execute.mock.calls[0] as [string, unknown[]];
+      expect(sql).not.toContain("continues_task_id");
+      expect(args).not.toContain("seg-1");
     });
 
     it("grava workspace_id — mover entre workspaces depende do UPDATE", async () => {

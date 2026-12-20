@@ -1,5 +1,6 @@
 import { cancelTask as cancelTaskUC } from "@domain/usecases/tasks/CancelTask";
 import { completePlannedTask } from "@domain/usecases/plannedTasks/CompletePlannedTask";
+import { getExecutionSegments } from "@domain/usecases/tasks/GetExecutionSegments";
 import { updateTask as updateTaskUC } from "@domain/usecases/tasks/UpdateTask";
 import { shouldDiscardTask, computeRoundedStop } from "@domain/utils/taskStopRules";
 import { useRepositories } from "@presentation/contexts/RepositoriesContext";
@@ -22,9 +23,9 @@ export function usePostStopLogic(config: ConfigContextValue, triggerReload: () =
   const { taskRepo, plannedTaskRepo } = useRepositories();
   const { runPerTask } = useAutoSync();
   const autoSyncTask = useCallback(
-    async (stoppedTask: Task) => {
+    async (segments: Task[]) => {
       if (!config.isLoaded) return;
-      const results = await runPerTask(stoppedTask);
+      const results = await runPerTask(segments);
       triggerReload();
       const errors = results.filter((r) => r.error);
       const sent = results.filter((r) => !r.error && r.count > 0);
@@ -56,8 +57,12 @@ export function usePostStopLogic(config: ConfigContextValue, triggerReload: () =
     [plannedTaskRepo]
   );
 
-  // Aplica regras pós-stop: descarte (<1 min) e arredondamento.
-  // Retorna a tarefa final (possivelmente atualizada) ou null se descartada.
+  // Aplica as regras pós-stop à execução que termina em `task` — os trechos que
+  // a pausa separou (§6.1). Descarte (<1 min) e arredondamento agem só no último
+  // trecho; os anteriores foram fechados pelo retomar e valem como estão. A
+  // planejada é concluída uma vez, e o envio automático leva a execução inteira.
+  // Retorna o trecho final (possivelmente arredondado) ou, se ele foi descartado,
+  // o mais recente que sobrou; null só quando não sobra nada.
   const applyStopRules = useCallback(
     async (
       task: Task,
@@ -65,40 +70,47 @@ export function usePostStopLogic(config: ConfigContextValue, triggerReload: () =
       completed: boolean,
       options: StopRulesOptions = {}
     ): Promise<Task | null> => {
+      const segments = await getExecutionSegments(taskRepo, task);
+      const previous = segments.slice(0, -1);
       const duration = task.durationSeconds ?? 0;
 
-      if (shouldDiscardTask(duration, config.get("discardTasksUnderOneMinute"))) {
+      let finalTask = task;
+      const discarded = shouldDiscardTask(duration, config.get("discardTasksUnderOneMinute"));
+      if (discarded) {
         await cancelTaskUC(taskRepo, task.id);
         triggerReload();
         // O descarte apaga um registro que o `stopTask` já gravou como concluído
         // — e o TASK_STOPPED já fez a aba "Executadas" recarregar e mostrá-lo.
         // Sem este aviso, a linha fica na tela de uma tarefa que não existe mais.
         await notifyTasksChanged();
-        await showToast("info", "Tarefa descartada (menos de 1 minuto)");
-        return null;
-      }
+        if (previous.length === 0) {
+          await showToast("info", "Tarefa descartada (menos de 1 minuto)");
+          return null;
+        }
+        await showToast("info", "Último trecho descartado (menos de 1 minuto)");
+        finalTask = previous[previous.length - 1];
+      } else {
+        const rounded = computeRoundedStop(
+          task.startTime,
+          duration,
+          config.get("roundingEnabled"),
+          config.get("roundingSlots"),
+          config.get("roundingTolerance")
+        );
+        if (rounded !== null) {
+          finalTask = await updateTaskUC(taskRepo, task.id, rounded, task.updatedAt);
+          triggerReload();
+        }
 
-      let finalTask = task;
-      const rounded = computeRoundedStop(
-        task.startTime,
-        duration,
-        config.get("roundingEnabled"),
-        config.get("roundingSlots"),
-        config.get("roundingTolerance")
-      );
-      if (rounded !== null) {
-        finalTask = await updateTaskUC(taskRepo, task.id, rounded, task.updatedAt);
-        triggerReload();
+        // O `triggerReload` só alcança quem vive no contexto desta janela (a tela
+        // de Tarefas). Lançamento manual e Histórico se atualizam por evento, e
+        // parar uma tarefa era a única mutação de registro que nunca emitia
+        // TASKS_CHANGED: com uma tarefa avulsa nem o PLANNED_TASKS_CHANGED saía, e
+        // a tela aberta ficava sem sinal nenhum. Vai **depois** do arredondamento
+        // para que quem recarregar leia a duração final, e antes do envio
+        // automático para que o registro apareça sem esperar rede.
+        await notifyTasksChanged();
       }
-
-      // O `triggerReload` só alcança quem vive no contexto desta janela (a tela de
-      // Tarefas). Lançamento manual e Histórico se atualizam por evento, e parar
-      // uma tarefa era a única mutação de registro que nunca emitia TASKS_CHANGED:
-      // com uma tarefa avulsa nem o PLANNED_TASKS_CHANGED saía, e a tela aberta
-      // ficava sem sinal nenhum. Vai **depois** do arredondamento para que quem
-      // recarregar leia a duração final, e antes do envio automático para que o
-      // registro apareça sem esperar rede.
-      await notifyTasksChanged();
 
       if (completed) {
         // O vínculo atravessa janelas e eventos de mão em mão (§4.1), e quem
@@ -106,15 +118,16 @@ export function usePostStopLogic(config: ConfigContextValue, triggerReload: () =
         // `null` explícito também cai na tarefa, ao contrário do que vale no
         // evento entre janelas: o vínculo gravado é imutável e é a verdade.
         await completePlannedIfNeeded(plannedTaskId ?? task.plannedTaskId);
+        const toSend = discarded ? previous : [...previous, finalTask];
         if (options.syncInBackground) {
           // Quem pediu (a API local) responde com o registro já final; o envio
           // depende de rede e estouraria o prazo da requisição. Os toasts saem
           // do mesmo jeito, só depois.
-          void autoSyncTask(finalTask).catch((error) => {
+          void autoSyncTask(toSend).catch((error) => {
             console.error("[post-stop] envio automático falhou", error);
           });
         } else {
-          await autoSyncTask(finalTask);
+          await autoSyncTask(toSend);
         }
       }
 

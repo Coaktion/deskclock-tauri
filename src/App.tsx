@@ -1,4 +1,5 @@
 import { effectiveDuration } from "@domain/usecases/tasks/_helpers";
+import { useExecutionPriorSeconds } from "@presentation/hooks/useExecutionPriorSeconds";
 import { Sidebar, type Page } from "@presentation/components/Sidebar";
 import { TitleBar } from "@presentation/components/TitleBar";
 import { AutoSyncProvider, useAutoSync } from "@presentation/contexts/AutoSyncContext";
@@ -106,6 +107,7 @@ function MainContent({
   onOpenRequest: () => void;
 }) {
   const { startTask, pauseTask, resumeTask, stopTask, runningTask } = useRunningTask();
+  const priorSeconds = useExecutionPriorSeconds(runningTask);
   const { projectRepo, categoryRepo } = useRepositories();
   const workspaceId = useActiveWorkspaceId();
   const config = useAppConfig();
@@ -260,13 +262,13 @@ function MainContent({
 
     const interval = setInterval(() => {
       const name = truncateTrayName(runningTask.name || "(sem nome)");
-      const elapsed = effectiveDuration(runningTask, new Date().toISOString());
+      const elapsed = priorSeconds + effectiveDuration(runningTask, new Date().toISOString());
       invoke("update_tray_tooltip", {
         text: `${formatHHMMSS(elapsed)} — ${name}`,
       }).catch(() => {});
     }, 1000);
     return () => clearInterval(interval);
-  }, [runningTask]);
+  }, [runningTask, priorSeconds]);
 
   // Atalhos globais: toggle-task
   useEffect(() => {

@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
 import type { Task } from "@domain/entities/Task";
 import { effectiveDuration } from "@domain/usecases/tasks/_helpers";
+import { useExecutionPriorSeconds } from "./useExecutionPriorSeconds";
 
+/** Segundos da execução em curso: os trechos anteriores à pausa mais o corrente (§6.1). */
 export function useTaskTimer(task: Task | null): number {
+  const prior = useExecutionPriorSeconds(task);
   const [seconds, setSeconds] = useState(() =>
     task ? effectiveDuration(task, new Date().toISOString()) : 0
   );
@@ -20,5 +23,5 @@ export function useTaskTimer(task: Task | null): number {
     return () => clearInterval(id);
   }, [task]);
 
-  return seconds;
+  return task ? prior + seconds : 0;
 }
