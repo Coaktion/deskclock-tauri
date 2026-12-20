@@ -7,10 +7,11 @@ import { usePlannedPlay } from "@presentation/hooks/usePlannedPlay";
 const running = {
   runningTask: null as Task | null,
   activePlannedTaskId: null as string | null,
-  startTask: vi.fn(() => Promise.resolve(null)),
 };
+const switcher = { switchTask: vi.fn(() => Promise.resolve(null)) };
 
 vi.mock("@presentation/hooks/useRunningTask", () => ({ useRunningTask: () => running }));
+vi.mock("@presentation/hooks/useTaskSwitch", () => ({ useTaskSwitch: () => switcher }));
 
 function makePlanned(id: string): PlannedTask {
   return {
@@ -40,7 +41,7 @@ function runningTask(status: Task["status"]): Task {
 beforeEach(() => {
   running.runningTask = null;
   running.activePlannedTaskId = null;
-  running.startTask.mockClear();
+  switcher.switchTask.mockClear();
 });
 
 describe("usePlannedPlay", () => {
@@ -48,7 +49,7 @@ describe("usePlannedPlay", () => {
     const reload = vi.fn();
     const { result } = renderHook(() => usePlannedPlay(reload));
     await act(() => result.current.play(makePlanned("a")));
-    expect(running.startTask).toHaveBeenCalledWith({
+    expect(switcher.switchTask).toHaveBeenCalledWith({
       name: "Planejada a",
       projectId: "p1",
       categoryId: "c1",
@@ -59,12 +60,25 @@ describe("usePlannedPlay", () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it("com outra execução em curso não inicia nem relê", async () => {
+  it("com outra execução em curso troca para a planejada e relê", async () => {
     running.runningTask = runningTask("running");
+    running.activePlannedTaskId = "b";
     const reload = vi.fn();
     const { result } = renderHook(() => usePlannedPlay(reload));
     await act(() => result.current.play(makePlanned("a")));
-    expect(running.startTask).not.toHaveBeenCalled();
+    expect(switcher.switchTask).toHaveBeenCalledWith(
+      expect.objectContaining({ plannedTaskId: "a" })
+    );
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("o ▶ da própria execução não troca nem relê", async () => {
+    running.runningTask = runningTask("running");
+    running.activePlannedTaskId = "a";
+    const reload = vi.fn();
+    const { result } = renderHook(() => usePlannedPlay(reload));
+    await act(() => result.current.play(makePlanned("a")));
+    expect(switcher.switchTask).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
   });
 
@@ -73,7 +87,7 @@ describe("usePlannedPlay", () => {
     expect(result.current.playStateOf("a")).toEqual({ playBlock: "none", execution: undefined });
   });
 
-  it("a planejada em execução é self e se realça; as outras ficam bloqueadas", () => {
+  it("a planejada em execução é self e se realça; as outras trocam", () => {
     running.runningTask = runningTask("paused");
     running.activePlannedTaskId = "a";
     const { result } = renderHook(() => usePlannedPlay(vi.fn()));

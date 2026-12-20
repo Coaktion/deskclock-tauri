@@ -1,4 +1,5 @@
 import type { Task } from "@domain/entities/Task";
+import type { TaskStartInput } from "@shared/types/taskStart";
 import type { Appearance } from "@shared/utils/theme";
 
 export const OVERLAY_EVENTS = {
@@ -16,6 +17,13 @@ export const OVERLAY_EVENTS = {
   TASKS_CHANGED: "tasks-changed",
   /** Botão "Desfazer" do toast (outra janela) → a tela que excluiu o lançamento. */
   TASKS_UNDO_DELETE: "tasks:undo-delete",
+  /**
+   * popup → main: o ▶ de uma linha com outra tarefa ativa. A troca roda na
+   * janela principal, porque as regras de parada e o envio só vivem lá.
+   */
+  TASK_SWITCH_REQUESTED: "tasks:switch-requested",
+  /** Botão "Desfazer" do toast (outra janela) → a janela principal, que trocou. */
+  TASK_SWITCH_UNDO: "tasks:switch-undo",
   PROJECTS_CHANGED: "projects-changed",
   CATEGORIES_CHANGED: "categories-changed",
   CUSTOM_FIELDS_CHANGED: "custom-fields-changed",
@@ -54,6 +62,16 @@ export interface TaskStoppedPayload {
   task: Task;
   completed: boolean;
   plannedTaskId?: string | null;
+}
+
+/**
+ * O pedido de troca do popup. `requestId` deduplica: o `listen` do Tauri pode
+ * entregar o mesmo evento duas vezes sob StrictMode, e a segunda entrega, se
+ * chegasse depois da primeira terminar, trocaria de novo — da nova para ela mesma.
+ */
+export interface TaskSwitchRequestedPayload {
+  requestId: string;
+  input: TaskStartInput;
 }
 
 /** Tipo de prompt de reunião: início do evento ou fim (ainda em andamento?). */

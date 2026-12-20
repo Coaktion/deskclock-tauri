@@ -16,6 +16,7 @@ import { updateTaskGroup } from "@domain/usecases/tasks/UpdateTaskGroup";
 import { mergeTaskGroup } from "@domain/usecases/tasks/MergeTaskGroup";
 import { setGroupBillable } from "@domain/usecases/tasks/SetGroupBillable";
 import { useRunningTask } from "@presentation/hooks/useRunningTask";
+import { useTaskSwitch } from "@presentation/hooks/useTaskSwitch";
 import { useTaskUndo } from "@presentation/hooks/useTaskUndo";
 import { formatHHMMSS, startOfDayISO, endOfDayISO, todayISO } from "@shared/utils/time";
 import { notifyTasksChanged } from "@shared/utils/taskSync";
@@ -36,7 +37,9 @@ export function TodayEntriesSection({
   totalSeconds,
 }: TodayEntriesSectionProps) {
   const { taskRepo, taskLogRepo } = useRepositories();
-  const { startTask, runningTask } = useRunningTask();
+  const { runningTask } = useRunningTask();
+  // Com outra tarefa ativa, o ▶ troca, com desfazer (§6.1).
+  const { switchTask } = useTaskSwitch();
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingGroup, setEditingGroup] = useState<TaskGroup | null>(null);
   const [movingTasks, setMovingTasks] = useState<Task[] | null>(null);
@@ -57,7 +60,7 @@ export function TodayEntriesSection({
   }, [taskLogRepo, groups]);
 
   async function handlePlay(task: Task) {
-    await startTask({
+    await switchTask({
       name: task.name,
       projectId: task.projectId,
       categoryId: task.categoryId,

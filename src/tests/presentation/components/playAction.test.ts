@@ -5,7 +5,7 @@ import {
   isPlayBlocked,
   playTitle,
   resolvePlayBlock,
-  PLAY_BLOCKED_TITLE,
+  PLAY_SWITCH_TITLE,
   PLAY_SELF_TITLE,
 } from "@presentation/components/playAction";
 
@@ -42,8 +42,8 @@ describe("playTitle", () => {
     expect(playTitle("self", "Repetir tarefa")).toBe(PLAY_SELF_TITLE);
   });
 
-  it("as demais linhas dizem que há outra em execução", () => {
-    expect(playTitle("other", "Repetir tarefa")).toBe(PLAY_BLOCKED_TITLE);
+  it("as demais linhas dizem que trocam", () => {
+    expect(playTitle("other", "Repetir tarefa")).toBe(PLAY_SWITCH_TITLE);
   });
 });
 
@@ -74,9 +74,9 @@ describe("executionOf", () => {
 });
 
 describe("isPlayBlocked", () => {
-  it("os dois bloqueios desabilitam; o repouso, não", () => {
+  it("só a própria execução desabilita; com outra ativa o ▶ troca", () => {
     expect(isPlayBlocked("none")).toBe(false);
     expect(isPlayBlocked("self")).toBe(true);
-    expect(isPlayBlocked("other")).toBe(true);
+    expect(isPlayBlocked("other")).toBe(false);
   });
 });

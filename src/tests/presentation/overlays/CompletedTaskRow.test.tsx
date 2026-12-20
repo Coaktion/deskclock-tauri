@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Task } from "@domain/entities/Task";
 import type { TaskGroup } from "@domain/utils/groupTasks";
-import { PLAY_BLOCKED_TITLE, PLAY_SELF_TITLE } from "@presentation/components/playAction";
+import { PLAY_SWITCH_TITLE, PLAY_SELF_TITLE } from "@presentation/components/playAction";
 import { CompletedTaskRow } from "@presentation/overlays/CompletedTaskRow";
 import { PopupOverlayContent } from "@presentation/overlays/PopupOverlayContent";
 
@@ -152,11 +152,12 @@ describe("CompletedTaskRow — gestos", () => {
     expect(props.onEdit).not.toHaveBeenCalled();
   });
 
-  it("bloqueado, o ▶ fica visível, desabilitado e diz o motivo", () => {
-    renderRow({ playBlock: "other" });
-    expect(
-      (screen.getByRole("button", { name: PLAY_BLOCKED_TITLE }) as HTMLButtonElement).disabled
-    ).toBe(true);
+  it("com outra em execução o ▶ troca; o da própria execução fica desabilitado", () => {
+    const props = renderRow({ playBlock: "other" });
+    const play = screen.getByRole("button", { name: PLAY_SWITCH_TITLE }) as HTMLButtonElement;
+    expect(play.disabled).toBe(false);
+    fireEvent.click(play);
+    expect(props.onRepeat).toHaveBeenCalledWith(props.group);
     cleanup();
     renderRow({ playBlock: "self" });
     expect(
@@ -263,6 +264,7 @@ describe("PopupOverlayContent — a linha executada nos hooks", () => {
         onResize={vi.fn()}
         onModalOpenChange={vi.fn()}
         onStartTask={vi.fn(() => Promise.resolve())}
+        onStartFromRow={vi.fn(() => Promise.resolve())}
         onPlay={vi.fn(() => Promise.resolve())}
         onPause={vi.fn(() => Promise.resolve())}
         onResume={vi.fn(() => Promise.resolve())}

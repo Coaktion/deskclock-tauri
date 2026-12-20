@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { PlannedTask } from "@domain/entities/PlannedTask";
 import { PlannedTaskItem } from "@presentation/components/PlannedTaskItem";
-import { PLAY_BLOCKED_TITLE } from "@presentation/components/playAction";
+import { PLAY_SWITCH_TITLE } from "@presentation/components/playAction";
 import { showToast } from "@shared/utils/toast";
 
 vi.mock("@shared/utils/toast", () => ({ showToast: vi.fn(() => Promise.resolve()) }));
@@ -243,8 +243,14 @@ describe("PlannedTaskItem — teclado", () => {
     expect(props.onPlay).toHaveBeenCalledTimes(1);
   });
 
+  it("Enter troca com outra tarefa em execução", () => {
+    const { props } = renderItem({ playBlock: "other" });
+    press(row(), "Enter");
+    expect(props.onPlay).toHaveBeenCalledWith(props.task);
+  });
+
   it("Enter não inicia com o Play bloqueado, nem na concluída — e continua consumido", () => {
-    const bloqueada = renderItem({ playBlock: "other" });
+    const bloqueada = renderItem({ playBlock: "self" });
     expect(press(row(), "Enter").defaultPrevented).toBe(true);
     expect(bloqueada.props.onPlay).not.toHaveBeenCalled();
     cleanup();
@@ -331,11 +337,11 @@ describe("PlannedTaskItem — teclado", () => {
 describe("PlannedTaskItem — coluna do Play", () => {
   const playSlot = () => document.querySelector("[data-play-slot]");
 
-  it("bloqueado, o Play fica visível, desabilitado e diz o motivo", () => {
+  it("com outra em execução o Play troca, e diz isso", () => {
     renderItem({ playBlock: "other" });
-    const play = screen.getByRole("button", { name: PLAY_BLOCKED_TITLE }) as HTMLButtonElement;
-    expect(play.disabled).toBe(true);
-    expect(play.getAttribute("title")).toBe(PLAY_BLOCKED_TITLE);
+    const play = screen.getByRole("button", { name: PLAY_SWITCH_TITLE }) as HTMLButtonElement;
+    expect(play.disabled).toBe(false);
+    expect(play.getAttribute("title")).toBe(PLAY_SWITCH_TITLE);
   });
 
   it("na concluída a coluna fica, vazia", () => {

@@ -20,6 +20,7 @@ import { useTaskTimer } from "@presentation/hooks/useTaskTimer";
 import { useTaskUndo } from "@presentation/hooks/useTaskUndo";
 import { useTrackedMeetingPlannedIds } from "@presentation/hooks/useTrackedMeetingPlannedIds";
 import { CompletedTaskEditSheet } from "@presentation/overlays/CompletedTaskEditSheet";
+import type { TaskStartInput } from "@shared/types/taskStart";
 import { CompletedTasksSection } from "@presentation/overlays/CompletedTasksSection";
 import { OverlayWorkspaceChip } from "@presentation/overlays/OverlayWorkspaceChip";
 import { PlannedTaskEditSheet } from "@presentation/overlays/PlannedTaskEditSheet";
@@ -93,15 +94,7 @@ const SHOW_FULL_NAME = titleWhenTruncated("Editar tarefa");
  * IA" — o início vale o instante do primeiro envio do texto, e os campos
  * personalizados são os que a interpretação preencheu.
  */
-export interface PopupStartTaskInput {
-  name?: string | null;
-  projectId?: string | null;
-  categoryId?: string | null;
-  billable: boolean;
-  plannedTaskId?: string | null;
-  startTime?: string;
-  customValues?: CustomValues;
-}
+export type PopupStartTaskInput = Omit<TaskStartInput, "workspaceId">;
 
 interface PopupOverlayContentProps {
   runningTask: Task | null;
@@ -114,6 +107,8 @@ interface PopupOverlayContentProps {
    */
   onModalOpenChange: (open: boolean) => void;
   onStartTask: (input: PopupStartTaskInput) => Promise<void>;
+  /** O "Repetir" das Executadas: com outra tarefa ativa, troca. */
+  onStartFromRow: (input: PopupStartTaskInput) => Promise<void>;
   onPlay: (task: PlannedTask) => Promise<void>;
   onPause: () => Promise<void>;
   onResume: () => Promise<void>;
@@ -437,6 +432,7 @@ export function PopupOverlayContent({
   onResize,
   onModalOpenChange,
   onStartTask,
+  onStartFromRow,
   onPlay,
   onPause,
   onResume,
@@ -520,7 +516,7 @@ export function PopupOverlayContent({
 
   async function handleRepeat(group: TaskGroup) {
     const t = group.tasks[0];
-    await onStartTask({
+    await onStartFromRow({
       name: t.name,
       projectId: t.projectId,
       categoryId: t.categoryId,

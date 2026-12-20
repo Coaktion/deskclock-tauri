@@ -228,6 +228,44 @@ describe("usePostStopLogic", () => {
     expect(resolvido).toBe(true);
   });
 
+  it("com onSynced, entrega o resultado do envio e cala os toasts dele", async () => {
+    const taskRepo = {} as ITaskRepository;
+    const runPerTask = vi.fn(
+      async () =>
+        [
+          { integration: "Monday", count: 1 },
+          { integration: "Clockify", count: 0, error: new Error("Falha no Clockify") },
+        ] as never[]
+    );
+    const { result } = renderStopRules(taskRepo, makeConfig(), runPerTask);
+    const onSynced = vi.fn();
+
+    await act(async () => {
+      await result.current.applyStopRules(task(), null, true, { onSynced });
+    });
+
+    expect(onSynced).toHaveBeenCalledWith({
+      sentTo: ["Monday"],
+      problems: ["Falha no Clockify"],
+    });
+    expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it("sem onSynced, o erro do envio continua virando toast", async () => {
+    const taskRepo = {} as ITaskRepository;
+    const runPerTask = vi.fn(
+      async () =>
+        [{ integration: "Clockify", count: 0, error: new Error("Falha no Clockify") }] as never[]
+    );
+    const { result } = renderStopRules(taskRepo, makeConfig(), runPerTask);
+
+    await act(async () => {
+      await result.current.applyStopRules(task(), null, true);
+    });
+
+    expect(showToast).toHaveBeenCalledWith("error", "Falha no Clockify");
+  });
+
   it("descartar a tarefa curta também avisa, porque o registro deixou de existir", async () => {
     // O `stopTask` já gravou a tarefa como concluída antes de chegar aqui: sem o
     // aviso, a linha fica na tela de uma tarefa que o descarte apagou.
@@ -243,6 +281,23 @@ describe("usePostStopLogic", () => {
 
     expect(discarded).toBeNull();
     expect(calls).toContain(`emit:${OVERLAY_EVENTS.TASKS_CHANGED}`);
+  });
+
+  it("com onSynced, o descarte não vira toast: quem pede o anuncia", async () => {
+    const taskRepo = {
+      delete: vi.fn(async () => {}),
+    } as unknown as ITaskRepository;
+    const { result } = renderStopRules(taskRepo, makeConfig({ discardTasksUnderOneMinute: true }));
+
+    let discarded: Task | null | undefined;
+    await act(async () => {
+      discarded = await result.current.applyStopRules(task({ durationSeconds: 30 }), null, true, {
+        onSynced: vi.fn(),
+      });
+    });
+
+    expect(discarded).toBeNull();
+    expect(showToast).not.toHaveBeenCalled();
   });
 
   describe("execução com pausa (trechos ligados por continuesTaskId)", () => {

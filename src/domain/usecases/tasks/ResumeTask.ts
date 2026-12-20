@@ -1,8 +1,7 @@
 import type { ITaskRepository } from "@domain/repositories/ITaskRepository";
 import type { Task } from "@domain/entities/Task";
 import { DomainError } from "@shared/errors";
-import { generateUUID } from "@shared/utils/uuid";
-import { closeActiveTask, isClosedPausedSegment } from "./_helpers";
+import { closeActiveTask, continuationOf, isClosedPausedSegment } from "./_helpers";
 
 /**
  * Retomar abre um registro novo, que continua o trecho pausado (§6.1).
@@ -30,23 +29,7 @@ export async function resumeTask(repo: ITaskRepository, id: string, nowISO: stri
   }
 
   await repo.update({ ...task, status: "completed", updatedAt: nowISO });
-  const next: Task = {
-    id: generateUUID(),
-    workspaceId: task.workspaceId,
-    name: task.name,
-    projectId: task.projectId,
-    categoryId: task.categoryId,
-    billable: task.billable,
-    startTime: nowISO,
-    endTime: null,
-    durationSeconds: 0,
-    status: "running",
-    createdAt: nowISO,
-    updatedAt: nowISO,
-    plannedTaskId: task.plannedTaskId ?? null,
-    continuesTaskId: task.id,
-    customValues: { ...task.customValues },
-  };
+  const next = continuationOf(task, nowISO, nowISO);
   await repo.save(next);
   return next;
 }

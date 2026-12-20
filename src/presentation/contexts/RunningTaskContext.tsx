@@ -7,6 +7,10 @@ import { resumeTask as resumeTaskUC } from "@domain/usecases/tasks/ResumeTask";
 import { startTask as startTaskUC } from "@domain/usecases/tasks/StartTask";
 import { stopTask as stopTaskUC } from "@domain/usecases/tasks/StopTask";
 import { updateTask as updateTaskUC } from "@domain/usecases/tasks/UpdateTask";
+import {
+  watchPlannedCompletion,
+  type PlannedCompletion,
+} from "@domain/usecases/plannedTasks/PlannedCompletion";
 import { applyRunningTaskEditToPlanned } from "@domain/usecases/plannedTasks/ApplyRunningTaskEditToPlanned";
 import { resolveActivePlannedLink } from "@domain/utils/plannedLink";
 import { useRepositories } from "@presentation/contexts/RepositoriesContext";
@@ -17,23 +21,12 @@ import { useTraySync } from "@presentation/hooks/useTraySync";
 import type { ConfigContextValue } from "@presentation/contexts/ConfigContext";
 import { OVERLAY_EVENTS, type RunningTaskChangedPayload } from "@shared/types/overlayEvents";
 import { notifyTasksChanged } from "@shared/utils/taskSync";
+import { todayISO } from "@shared/utils/time";
+import type { TaskStartInput } from "@shared/types/taskStart";
 import { emit } from "@tauri-apps/api/event";
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
 
-interface StartInput {
-  /** Ausente = workspace ativo. Só a API local informa outro. */
-  workspaceId?: string;
-  name?: string | null;
-  projectId?: string | null;
-  categoryId?: string | null;
-  billable: boolean;
-  startTime?: string;
-  plannedTaskId?: string | null;
-  /** Quem inicia a partir de uma tarefa existente (planejada, entrada de hoje,
-   *  sugestão do omnibox) precisa repassá-los: eles entram na chave de
-   *  agrupamento (§6.3) e omiti-los criaria um grupo à parte. */
-  customValues?: CustomValues;
-}
+export type StartInput = TaskStartInput;
 
 interface UpdateInput {
   name?: string | null;
@@ -42,6 +35,19 @@ interface UpdateInput {
   billable?: boolean;
   startTime?: string;
   customValues?: CustomValues;
+}
+
+/** O que uma troca fez — o bastante para desfazê-la (`undoTaskSwitch`). */
+export interface TaskSwitch {
+  /** A tarefa nova. */
+  task: Task;
+  /** A anterior como estava antes de parar; null quando nada estava ativo. */
+  previous: Task | null;
+  /** O vínculo da anterior com a planejada de origem, para restaurá-lo junto. */
+  previousPlannedTaskId: string | null;
+  plannedCompletedBySwitch: PlannedCompletion | null;
+  /** O descarte <1 min que a parada da anterior fez: a tarefa inteira ou só o último trecho. */
+  previousDiscarded: "task" | "segment" | null;
 }
 
 export interface RunningTaskContextValue {
@@ -57,6 +63,13 @@ export interface RunningTaskContextValue {
    * em execução. Retorna a nova tarefa.
    */
   switchToTask: (input: StartInput, options?: StopRulesOptions) => Promise<Task | null>;
+  /** O `switchToTask` com o que a troca fez, para quem oferece desfazer. Null como ele. */
+  switchTask: (input: StartInput, options?: StopRulesOptions) => Promise<TaskSwitch | null>;
+  /**
+   * Põe de volta em execução uma tarefa que o desfazer da troca regravou: estado,
+   * vínculo com a planejada, as outras janelas e as listas.
+   */
+  restoreRunning: (task: Task, plannedTaskId: string | null) => Promise<void>;
   /** Retorna a tarefa pausada, ou null sem tarefa ativa. */
   pauseTask: () => Promise<Task | null>;
   /** Retorna o registro em execução — novo, salvo na pausada antiga (§6.1) —, ou null sem tarefa ativa. */
@@ -151,15 +164,31 @@ export function RunningTaskProvider({ children, config }: RunningTaskProviderPro
     [taskRepo, runningTask, triggerReload, workspaceId]
   );
 
-  const switchToTask = useCallback(
-    async (input: StartInput, options?: StopRulesOptions): Promise<Task | null> => {
+  const switchTask = useCallback(
+    async (input: StartInput, options?: StopRulesOptions): Promise<TaskSwitch | null> => {
       if (isStartingTaskRef.current) return null;
       isStartingTaskRef.current = true;
       try {
         const nowISO = new Date().toISOString();
-        if (runningTask) {
-          const stopped = await stopTaskUC(taskRepo, runningTask.id, nowISO, nowISO);
-          await applyStopRules(stopped, activePlannedTaskId, true, options);
+        const previous = runningTask;
+        // O mesmo fallback do `applyStopRules`: o vínculo gravado na tarefa vale
+        // quando ninguém o repassou (§4.1).
+        const previousPlannedTaskId = activePlannedTaskId ?? previous?.plannedTaskId ?? null;
+        let plannedCompletedBySwitch: PlannedCompletion | null = null;
+        let previousDiscarded: TaskSwitch["previousDiscarded"] = null;
+        if (previous) {
+          const completedBySwitch = await watchPlannedCompletion(
+            plannedTaskRepo,
+            previousPlannedTaskId,
+            todayISO()
+          );
+          const stopped = await stopTaskUC(taskRepo, previous.id, nowISO, nowISO);
+          // As opções são de quem chama: só quem passa `onSynced` (a troca com
+          // desfazer) cala os toasts da parada; API, link e reuniões os mantêm.
+          const final = await applyStopRules(stopped, activePlannedTaskId, true, options);
+          if (!final) previousDiscarded = "task";
+          else if (final.id !== stopped.id) previousDiscarded = "segment";
+          plannedCompletedBySwitch = await completedBySwitch();
         }
         const task = await startTaskUC(
           taskRepo,
@@ -170,12 +199,43 @@ export function RunningTaskProvider({ children, config }: RunningTaskProviderPro
         setActivePlannedTaskId(input.plannedTaskId ?? null);
         triggerReload();
         await notifyOverlay(task, input.plannedTaskId ?? null);
-        return task;
+        return {
+          task,
+          previous,
+          previousPlannedTaskId,
+          plannedCompletedBySwitch,
+          previousDiscarded,
+        };
       } finally {
         isStartingTaskRef.current = false;
       }
     },
-    [taskRepo, runningTask, activePlannedTaskId, triggerReload, applyStopRules, workspaceId]
+    [
+      taskRepo,
+      plannedTaskRepo,
+      runningTask,
+      activePlannedTaskId,
+      triggerReload,
+      applyStopRules,
+      workspaceId,
+    ]
+  );
+
+  const switchToTask = useCallback(
+    async (input: StartInput, options?: StopRulesOptions): Promise<Task | null> =>
+      (await switchTask(input, options))?.task ?? null,
+    [switchTask]
+  );
+
+  const restoreRunning = useCallback(
+    async (task: Task, plannedTaskId: string | null) => {
+      setRunningTask(task);
+      setActivePlannedTaskId(plannedTaskId);
+      triggerReload();
+      await notifyOverlay(task, plannedTaskId);
+      await notifyTasksChanged();
+    },
+    [triggerReload]
   );
 
   const pauseTask = useCallback(async (): Promise<Task | null> => {
@@ -253,6 +313,8 @@ export function RunningTaskProvider({ children, config }: RunningTaskProviderPro
         activePlannedTaskId,
         startTask,
         switchToTask,
+        switchTask,
+        restoreRunning,
         pauseTask,
         resumeTask,
         stopTask,

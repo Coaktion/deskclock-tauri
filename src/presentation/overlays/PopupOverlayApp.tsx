@@ -21,10 +21,12 @@ import {
   type RunningTaskChangedPayload,
   type OverlayConfigChangedPayload,
   type TaskStoppedPayload,
+  type TaskSwitchRequestedPayload,
 } from "@shared/types/overlayEvents";
 import { useAppearanceSync } from "@presentation/hooks/useAppearanceSync";
 import { notifyTasksChanged } from "@shared/utils/taskSync";
 import { POPUP_SIZE } from "@shared/utils/windowPosition";
+import { generateUUID } from "@shared/utils/uuid";
 import type { PlannedTask, PlannedTaskAction } from "@domain/entities/PlannedTask";
 import { PopupOverlayContent, type PopupStartTaskInput } from "./PopupOverlayContent";
 import { MeetingPromptView } from "./MeetingPromptView";
@@ -242,11 +244,29 @@ function PopupOverlayAppInner() {
     [taskRepo, workspaceId]
   );
 
+  /**
+   * O ▶ das linhas. Com outra tarefa ativa, a troca é pedida à janela principal
+   * (§6.1): parar aqui pularia as regras de parada e o envio, que só vivem lá, e
+   * o desfazer da troca também mora lá. O `RUNNING_TASK_CHANGED` de lá traz a
+   * nova tarefa e as ações dela. O rodapé e o "Iniciar com IA" não passam por
+   * aqui — só existem sem tarefa ativa.
+   */
+  const handleStartFromRow = useCallback(
+    async (input: PopupStartTaskInput) => {
+      if (!runningTask) return handleStartTask(input);
+      await emit(OVERLAY_EVENTS.TASK_SWITCH_REQUESTED, {
+        requestId: generateUUID(),
+        input: { ...input, workspaceId },
+      } satisfies TaskSwitchRequestedPayload);
+    },
+    [runningTask, handleStartTask, workspaceId]
+  );
+
   const handlePlay = useCallback(
     async (task: PlannedTask) => {
-      if (runningTask) return;
-      setActivePlannedTaskActions(task.actions);
-      await handleStartTask({
+      if (runningTask?.plannedTaskId === task.id) return;
+      if (!runningTask) setActivePlannedTaskActions(task.actions);
+      await handleStartFromRow({
         name: task.name,
         projectId: task.projectId,
         categoryId: task.categoryId,
@@ -254,7 +274,7 @@ function PopupOverlayAppInner() {
         plannedTaskId: task.id,
       });
     },
-    [runningTask, handleStartTask]
+    [runningTask, handleStartFromRow]
   );
 
   const handlePause = useCallback(async () => {
@@ -367,6 +387,7 @@ function PopupOverlayAppInner() {
           onResize={programmaticSetSize}
           onModalOpenChange={handleModalOpenChange}
           onStartTask={handleStartTask}
+          onStartFromRow={handleStartFromRow}
           onPlay={handlePlay}
           onPause={handlePause}
           onResume={handleResume}

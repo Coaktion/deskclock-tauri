@@ -126,8 +126,9 @@ achado de relance.
 - **Lista de tarefas registradas hoje:**
   - Card exibe: Nome, Projeto, Categoria, indicador billable (clicável para alternar), duração.
   - **Ações da linha** (2026-09-19, spec `docs-internal/specs/acoes-da-linha-planejada.md`, G4):
-    o ▶ "Iniciar com estes dados" é a única ação visível, na coluna fixa à direita (bloqueado
-    quando há tarefa em andamento, visível e desabilitado com o motivo no `title`); **Editar** e
+    o ▶ "Iniciar com estes dados" é a única ação visível, na coluna fixa à direita (com outra
+    tarefa em andamento ele **troca**, "Trocar para esta tarefa", com Desfazer no toast — §6.1;
+    só a linha da própria execução fica desabilitada, com o motivo no `title`); **Editar** e
     **Excluir** ficam no ⋯ e no clique direito; o clique na linha edita. Com a linha focada,
     `Enter` inicia, `E` edita, `Del` exclui e as setas andam entre as linhas. Excluir continua sem
     confirmação, mas agora **se desfaz** pelo toast ou pelo `Ctrl+Z` (`useTaskUndo`).

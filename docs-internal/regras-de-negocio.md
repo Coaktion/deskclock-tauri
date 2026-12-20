@@ -7,8 +7,10 @@
 ### 6.1 Tarefa em execução
 - Apenas uma tarefa pode estar em execução por vez.
 - **`startTask` não inicia nada havendo tarefa ativa** — com uma em execução ou pausada, ele devolve
-  `null` sem tocar no banco. É a guarda que protege todo caminho de início comum: o omnibox, o ▶ da
-  planejada, a reexecução de uma entrada. Para trocar pelo caminho comum, pare a atual primeiro.
+  `null` sem tocar no banco. É a guarda dos caminhos que só existem sem tarefa ativa: o rascunho do
+  omnibox (e as sugestões dele), o "Nova tarefa" e o "Iniciar com IA" do popup. **Revogada para o
+  gesto de troca** (T2 de `specs/fechamento-do-periodo.md`, 2026-12-20): o ▶ de uma linha não fica
+  mais bloqueado por outra tarefa ativa — ele troca (abaixo).
 - **Existe o caminho explícito de troca, `switchToTask`**, e ele não é exceção à regra acima: é a
   outra operação. Ele encerra a tarefa ativa no instante do clique **aplicando as regras de parada**
   (`applyStopRules`: descarte da tarefa curta, arredondamento, conclusão da planejada de origem, envio
@@ -19,6 +21,31 @@
   API REST local — que sempre teve essa semântica — e o modal de tarefa recebida por link
   (`ShareTaskModal`, em "Iniciar agora"). Nos três a troca é intencional e anunciada antes do clique —
   nenhum deles pergunta "tem certeza?" (§1 do CLAUDE.md).
+- **Troca em um clique, com desfazer** (T2). O ▶ de outra tarefa com uma ativa — Planejamento (Lista e
+  Kanban), Entradas de hoje, popup (planejadas e "Repetir" das Executadas) — troca por
+  `useTaskSwitch` (`switchTask` do contexto): a anterior termina **Concluída**, como em todo
+  `switchToTask`, com as regras de parada e o envio automático por tarefa. Só o ▶ da **própria**
+  execução continua desabilitado ("Esta tarefa já está em execução"); o das outras diz "Trocar para
+  esta tarefa". O toast "Trocado de A para B" (nome vazio → "Sem nome") traz **Desfazer**, e `Ctrl+Z`
+  na janela principal, por 6 s; só a última troca se desfaz. Os toasts do envio da troca são
+  calados (`onSynced`): erros e avisos dele vão no toast da troca.
+- **Desfazer a troca** (`undoTaskSwitch`) **apaga a nova** — todos os trechos dela, se foi pausada e
+  retomada — e devolve a anterior à execução. **Sem envio**, regrava a anterior pelo snapshot, em
+  execução (ou pausada) desde o início original, como se a troca não tivesse acontecido: vale igual
+  para a anterior arredondada (regrava) e para a descartada por <1 min (reinsere com o mesmo id).
+  **Se a troca enviou a anterior**, o registro enviado fica como está — regravá-lo com o mesmo id o
+  deixaria marcado como enviado, e no Parar final Sheets e Clockify o pulariam, sem nunca mandar a
+  duração final. Em execução, a anterior **continua num trecho novo** desde o fim real do enviado,
+  encadeado por `continuesTaskId` como no retomar (o cronômetro soma a cadeia desde o início
+  original, e o Parar final envia só o trecho novo); pausada, o enviado volta a ser o trecho pausado,
+  sem trecho novo — o retomar abre. O toast diz "Troca desfeita. O que já foi enviado para Monday
+  fica como está.". A planejada é reaberta só se foi a troca que a concluiu. Se o ativo já não for a
+  nova (parada ou outra iniciada depois), o desfazer recusa com aviso: nunca deixa duas tarefas em
+  execução.
+- **O popup não troca sozinho.** O ▶ dele, com tarefa ativa, emite `TASK_SWITCH_REQUESTED` e a janela
+  principal faz a troca — as regras de parada, o envio e o desfazer só vivem lá. O pedido leva um
+  `requestId`, e a principal ignora o repetido (o `listen` sob StrictMode pode entregar duas vezes).
+  O `Ctrl+Z` do desfazer vale só na janela principal; no popup, o botão do toast.
 - Timer começa imediatamente ao clicar "Iniciar", sem exigir dados.
 - **Pausar fecha o trecho; retomar abre outro registro** (T1 de `specs/fechamento-do-periodo.md`).
   Pausar grava `endTime` = hora da pausa e mantém o `startTime`; retomar conclui o trecho pausado e

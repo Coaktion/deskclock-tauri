@@ -11,7 +11,10 @@ vi.mock("@presentation/hooks/useTaskUndo", () => ({
   useTaskUndo: () => ({ removeWithUndo: undo.removeWithUndo }),
 }));
 vi.mock("@presentation/hooks/useRunningTask", () => ({
-  useRunningTask: () => ({ runningTask: null, startTask: vi.fn() }),
+  useRunningTask: () => ({ runningTask: null }),
+}));
+vi.mock("@presentation/hooks/useTaskSwitch", () => ({
+  useTaskSwitch: () => ({ switchTask: vi.fn() }),
 }));
 vi.mock("@presentation/contexts/RepositoriesContext", () => ({
   useRepositories: () => ({

@@ -97,7 +97,12 @@ describe("usePlannedRowControls", () => {
     livre.result.current.handleKeyDown(key("Enter"));
     expect(livre.args.onPlay).toHaveBeenCalledTimes(1);
 
-    const bloqueada = setup({ playBlock: "other" });
+    // Com outra em execução o ▶ troca, então o Enter também.
+    const outra = setup({ playBlock: "other" });
+    outra.result.current.handleKeyDown(key("Enter"));
+    expect(outra.args.onPlay).toHaveBeenCalledTimes(1);
+
+    const bloqueada = setup({ playBlock: "self" });
     bloqueada.result.current.play();
     bloqueada.result.current.handleKeyDown(key("Enter"));
     expect(bloqueada.args.onPlay).not.toHaveBeenCalled();

@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Task } from "@domain/entities/Task";
-import { PLAY_BLOCKED_TITLE, PLAY_SELF_TITLE } from "@presentation/components/playAction";
+import { PLAY_SWITCH_TITLE, PLAY_SELF_TITLE } from "@presentation/components/playAction";
 import { TaskCard } from "@presentation/components/TaskCard";
 
 function makeTask(overrides: Partial<Task> = {}): Task {
@@ -68,10 +68,12 @@ describe("TaskCard — gestos", () => {
     expect(props.onEdit).not.toHaveBeenCalled();
   });
 
-  it("bloqueado, o Play fica visível, desabilitado e diz o motivo", () => {
-    renderCard({ playBlock: "other" });
-    const play = screen.getByRole("button", { name: PLAY_BLOCKED_TITLE }) as HTMLButtonElement;
-    expect(play.disabled).toBe(true);
+  it("com outra em execução o Play troca; o da própria execução fica desabilitado", () => {
+    const props = renderCard({ playBlock: "other" });
+    const play = screen.getByRole("button", { name: PLAY_SWITCH_TITLE }) as HTMLButtonElement;
+    expect(play.disabled).toBe(false);
+    fireEvent.click(play);
+    expect(props.onPlay).toHaveBeenCalledWith(props.task);
     cleanup();
     renderCard({ playBlock: "self" });
     expect(

@@ -91,6 +91,19 @@ encerra a atual e inicia a nova via `switchToTask`; toast "Trocado de A para B" 
 a guarda "`startTask` não inicia nada havendo tarefa ativa" só para o gesto de troca — atualizar
 §6.1. Atenção à guarda do "Nova tarefa" do popup, que hoje depende do botão não existir.
 
+**Decidido (2026-12-20):** D2 = **Concluída**, como o `switchToTask` já faz hoje (regras de parada,
+conclusão da planejada e envio automático por tarefa). **Desfazer** apaga a nova (todos os trechos,
+se ela foi pausada e retomada) e retoma a anterior a partir do **início original**, como se a troca
+não tivesse acontecido; reabre a planejada só se a troca a concluiu. **Desfazer vale mesmo depois do
+envio automático**, e aí — decisão do usuário, "novo trecho se foi enviada" — o registro enviado
+fica como está e a anterior continua num **trecho novo** encadeado (`continuesTaskId`, como no
+retomar), desde o fim gravado do enviado (ou desde agora, se o arredondamento
+o pôs no futuro); regravá-lo com o mesmo id o deixaria marcado como enviado, e
+Sheets e Clockify pulariam a duração final. Pausada, o enviado volta a ser o trecho pausado, sem
+trecho novo. O toast avisa que o que já foi enviado fica como está. O popup pede a troca à
+janela principal por evento (`TASK_SWITCH_REQUESTED`), onde vivem as regras de parada, o envio e o
+desfazer. API/MCP sem mudança: o `start` já trocava como Concluída.
+
 ### T3 — Uma regra para parar
 
 **Entrega:** parar sempre salva; registro sem nome/projeto/categoria fica **incompleto**, com marca
@@ -154,7 +167,7 @@ transporte automático. Recorrente e período não acumulam.
 | Task                             | Status   | Commit  | Observação                                       |
 | -------------------------------- | -------- | ------- | ------------------------------------------------ |
 | T1 Pausa com intervalo real      | feito    | 56890c8 | D1=(a), migration 019; achados abaixo            |
-| T2 Troca em um clique            | pendente | —       | D2 em aberto                                     |
+| T2 Troca em um clique            | feito    | —       | D2=Concluída; desfazer abre trecho se enviada    |
 | T3 Uma regra para parar          | pendente | —       | D3 em aberto                                     |
 | T4 Cancelar com desfazer         | pendente | —       | —                                                |
 | T5 Histórico: envio e pendências | pendente | —       | decisão sobre reenvio                            |
@@ -176,5 +189,19 @@ transporte automático. Recorrente e período não acumulam.
   `SheetsSyncStrategy`/`ClockifySyncStrategy` (lacuna anterior à T1).
 - Fora de escopo, anterior à T1: `startPlannedTask` não grava `plannedTaskId` na tarefa criada.
 
-**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T2
-(troca em um clique, D2 em aberto) ou T7 (lacunas), que agora podem confiar nos intervalos.
+**T2 (2026-12-20), achados e pendências:**
+
+- Testado pelo usuário no app e aprovado; três rodadas do reviewer (a última limpa).
+- O ▶ de outra linha troca (`PlayBlock "other"` = "Trocar para esta tarefa"); só `self` bloqueia.
+  O desfazer mora num `TaskSwitchProvider` por janela; o popup pede a troca por evento.
+- `switchTask` devolve o que a troca fez (`TaskSwitch`); `switchToTask` é o mesmo sem desfazer, e
+  API, link compartilhado e reuniões seguem com os toasts do envio. Só o controller da troca passa
+  `onSynced`, que cala os toasts do envio e do descarte para juntá-los ao "Trocado de A para B".
+- Ctrl+Z não desfaz a troca dentro do popup (só o botão do toast).
+- Dívidas: `useTaskSwitchController` está com 143 linhas (limite 150); o desfazer de uma troca
+  enviada deixa A marcada como enviada no log (o trecho novo é que leva o resto) — a T5 decide como
+  mostrar isso; o ▶ das planejadas e o "Repetir" do popup não repassam `customValues` (anterior).
+
+**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T7
+(lacunas no lançamento manual, D7 em aberto) ou T4 (cancelar com desfazer, que pode reaproveitar o
+`useUndoShortcut` e o padrão do desfazer da troca).

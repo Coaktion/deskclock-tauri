@@ -11,6 +11,7 @@ import { IntegrationsModalsHost } from "@presentation/components/IntegrationsMod
 import { RepositoriesProvider, useRepositories } from "@presentation/contexts/RepositoriesContext";
 import { useActiveWorkspaceId, WorkspaceProvider } from "@presentation/contexts/WorkspaceContext";
 import { RunningTaskProvider } from "@presentation/contexts/RunningTaskContext";
+import { TaskSwitchProvider } from "@presentation/contexts/TaskSwitchContext";
 import { TourProvider } from "@presentation/contexts/TourContext";
 import { useAppearanceSync } from "@presentation/hooks/useAppearanceSync";
 import { useAppRouter } from "@presentation/hooks/useAppRouter";
@@ -404,18 +405,20 @@ function AppInner() {
 
   return (
     <RunningTaskProvider config={config}>
-      <TourProvider config={config}>
-        <MainContent
-          page={page}
-          setPage={setPage}
-          isPinned={isPinned}
-          onTogglePin={() => setIsPinned((v) => !v)}
-          omniboxFocus={omniboxFocus}
-          onOmniboxFocusHandled={() => setOmniboxFocus(null)}
-          onStopRequest={() => openTasksWith("stop")}
-          onOpenRequest={() => openTasksWith("edit")}
-        />
-      </TourProvider>
+      <TaskSwitchProvider>
+        <TourProvider config={config}>
+          <MainContent
+            page={page}
+            setPage={setPage}
+            isPinned={isPinned}
+            onTogglePin={() => setIsPinned((v) => !v)}
+            omniboxFocus={omniboxFocus}
+            onOmniboxFocusHandled={() => setOmniboxFocus(null)}
+            onStopRequest={() => openTasksWith("stop")}
+            onOpenRequest={() => openTasksWith("edit")}
+          />
+        </TourProvider>
+      </TaskSwitchProvider>
     </RunningTaskProvider>
   );
 }

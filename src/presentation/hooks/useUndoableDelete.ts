@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { showToast } from "@shared/utils/toast";
 import type { UUID } from "@shared/types";
+import { useUndoShortcut } from "@presentation/hooks/useUndoShortcut";
 
 export const UNDO_WINDOW_MS = 6000;
 
@@ -16,19 +17,6 @@ export interface UndoableDeleteOptions<T> {
   undoEvent: string;
   /** Recarrega a tela e avisa as outras janelas, depois de apagar e de restaurar. */
   onChanged: () => Promise<void> | void;
-}
-
-// Ali o Ctrl+Z desfaz texto, não a exclusão.
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return true;
-  return (
-    target.isContentEditable || !!target.closest('[contenteditable]:not([contenteditable="false"])')
-  );
-}
-
-function isUndoShortcut(e: KeyboardEvent): boolean {
-  return (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "z";
 }
 
 /**
@@ -113,16 +101,10 @@ export function useUndoableDelete<T>(options: UndoableDeleteOptions<T>) {
     };
   }, [undoEvent, undo]);
 
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.defaultPrevented || !isUndoShortcut(e) || !pendingRef.current) return;
-      if (isEditableTarget(e.target) || document.querySelector("[data-modal-open]")) return;
-      e.preventDefault();
-      void undo();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [undo]);
+  useUndoShortcut(
+    () => pendingRef.current !== null,
+    () => void undo()
+  );
 
   useEffect(() => clearPending, [clearPending]);
 

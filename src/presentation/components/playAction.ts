@@ -5,21 +5,18 @@ import type { Task } from "@domain/entities/Task";
 import type { RowExecution } from "@presentation/components/ui/ExecutionDot";
 
 /**
- * O ▶ nunca some quando há tarefa em execução — ele fica desabilitado e diz o
- * porquê. Sumindo, a linha perdia uma ação sem explicar nada, e a tela ficava
- * diferente de si mesma dependendo do estado do cronômetro.
- *
- * São **dois** porquês, e distingui-los é o que evita a mensagem genérica na
- * única linha que sabe a resposta exata: iniciar a "Daily" e voltar o cursor
- * para o ▶ dela tem de dizer que é aquela que está rodando, não que "outra"
- * está.
+ * O ▶ nunca some quando há tarefa em execução, e diz o que vai fazer. Com
+ * **outra** tarefa ativa ele troca (§6.1: conclui a ativa e inicia esta, com
+ * desfazer); só a linha da **própria** execução fica desabilitada — iniciar a
+ * "Daily" e voltar o cursor para o ▶ dela tem de dizer que é aquela que está
+ * rodando.
  *
  * A redação mora aqui porque são seis call sites em quatro telas mais o popup:
  * copiada, a próxima já nasceria divergente.
  */
 export type PlayBlock = "none" | "self" | "other";
 
-export const PLAY_BLOCKED_TITLE = "Não é possível iniciar com outra tarefa em execução";
+export const PLAY_SWITCH_TITLE = "Trocar para esta tarefa";
 export const PLAY_SELF_TITLE = "Esta tarefa já está em execução";
 
 /**
@@ -52,13 +49,14 @@ export function executionOf(block: PlayBlock, runningTask: Task | null): RowExec
   return runningTask.status === "paused" ? "paused" : undefined;
 }
 
-/** O rótulo em repouso muda por tela ("Iniciar", "Repetir tarefa"); o bloqueio, não. */
+/** O rótulo em repouso muda por tela ("Iniciar", "Repetir tarefa"); o da troca e o bloqueio, não. */
 export function playTitle(block: PlayBlock, idleTitle = "Iniciar"): string {
   if (block === "self") return PLAY_SELF_TITLE;
-  if (block === "other") return PLAY_BLOCKED_TITLE;
+  if (block === "other") return PLAY_SWITCH_TITLE;
   return idleTitle;
 }
 
+/** Só a própria execução bloqueia: com outra ativa, o ▶ troca. */
 export function isPlayBlocked(block: PlayBlock): boolean {
-  return block !== "none";
+  return block === "self";
 }

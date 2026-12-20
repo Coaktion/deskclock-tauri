@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { PlannedTask } from "@domain/entities/PlannedTask";
-import { PLAY_BLOCKED_TITLE } from "@presentation/components/playAction";
+import { PLAY_SELF_TITLE, PLAY_SWITCH_TITLE } from "@presentation/components/playAction";
 import { PopupOverlayContent } from "@presentation/overlays/PopupOverlayContent";
 import { PopupPlannedRow } from "@presentation/overlays/PopupPlannedRow";
 import { showToast } from "@shared/utils/toast";
@@ -149,11 +149,18 @@ describe("PopupPlannedRow — gestos", () => {
     expect(props.onEdit).not.toHaveBeenCalled();
   });
 
-  it("bloqueado, o Play fica visível, desabilitado e diz o motivo", () => {
-    renderRow({ playBlock: "other" });
-    const play = screen.getByRole("button", { name: PLAY_BLOCKED_TITLE }) as HTMLButtonElement;
-    expect(play.disabled).toBe(true);
+  it("com outra em execução o Play troca; o da própria execução fica desabilitado", () => {
+    const { props } = renderRow({ playBlock: "other" });
+    const play = screen.getByRole("button", { name: PLAY_SWITCH_TITLE }) as HTMLButtonElement;
+    expect(play.disabled).toBe(false);
     expect(document.querySelector("[data-play-slot]")?.contains(play)).toBe(true);
+    fireEvent.click(play);
+    expect(props.onPlay).toHaveBeenCalledWith(props.task);
+    cleanup();
+    renderRow({ playBlock: "self" });
+    expect(
+      (screen.getByRole("button", { name: PLAY_SELF_TITLE }) as HTMLButtonElement).disabled
+    ).toBe(true);
   });
 
   it("clique no ⋯ abre o menu sem editar", () => {
@@ -284,6 +291,7 @@ describe("PopupOverlayContent — a linha planejada nos hooks", () => {
         onResize={vi.fn()}
         onModalOpenChange={vi.fn()}
         onStartTask={vi.fn(() => Promise.resolve())}
+        onStartFromRow={vi.fn(() => Promise.resolve())}
         onPlay={vi.fn(() => Promise.resolve())}
         onPause={vi.fn(() => Promise.resolve())}
         onResume={vi.fn(() => Promise.resolve())}

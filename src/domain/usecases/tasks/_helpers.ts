@@ -1,3 +1,4 @@
+import { generateUUID } from "@shared/utils/uuid";
 import type { Task } from "@domain/entities/Task";
 
 export function differenceInSeconds(laterISO: string, earlierISO: string): number {
@@ -32,5 +33,30 @@ export function closeActiveTask(task: Task, nowISO: string): Task {
     endTime: isClosedPausedSegment(task) ? task.endTime : nowISO,
     durationSeconds: effectiveDuration(task, nowISO),
     updatedAt: nowISO,
+  };
+}
+
+/**
+ * O trecho seguinte de uma execução (§6.1): um registro novo, em execução desde
+ * `startISO`, com os dados de `task` e `continuesTaskId` apontando para ele. É
+ * o que o retomar abre, e o que o desfazer de uma troca já enviada abre.
+ */
+export function continuationOf(task: Task, startISO: string, nowISO: string): Task {
+  return {
+    id: generateUUID(),
+    workspaceId: task.workspaceId,
+    name: task.name,
+    projectId: task.projectId,
+    categoryId: task.categoryId,
+    billable: task.billable,
+    startTime: startISO,
+    endTime: null,
+    durationSeconds: 0,
+    status: "running",
+    createdAt: nowISO,
+    updatedAt: nowISO,
+    plannedTaskId: task.plannedTaskId ?? null,
+    continuesTaskId: task.id,
+    customValues: { ...task.customValues },
   };
 }

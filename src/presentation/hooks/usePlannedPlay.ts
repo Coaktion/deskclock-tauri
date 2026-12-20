@@ -3,6 +3,7 @@ import { runningPlannedTaskId } from "@domain/utils/plannedLink";
 import { executionOf, resolvePlayBlock, type PlayBlock } from "@presentation/components/playAction";
 import type { RowExecution } from "@presentation/components/ui";
 import { useRunningTask } from "@presentation/hooks/useRunningTask";
+import { useTaskSwitch } from "@presentation/hooks/useTaskSwitch";
 
 export interface PlannedPlayState {
   playBlock: PlayBlock;
@@ -14,15 +15,17 @@ export interface PlannedPlayState {
  * hook porque a Lista e o Kanban liam a execução em curso cada um à sua cópia.
  *
  * `onStarted` é o `reload` da semana: iniciar grava o vínculo da execução na
- * planejada, e a tela precisa relê-la.
+ * planejada, e a tela precisa relê-la. Com outra tarefa ativa, o ▶ troca
+ * (`useTaskSwitch`); o da própria execução não faz nada.
  */
 export function usePlannedPlay(onStarted: () => Promise<void> | void) {
-  const { startTask, runningTask, activePlannedTaskId } = useRunningTask();
+  const { runningTask, activePlannedTaskId } = useRunningTask();
+  const { switchTask } = useTaskSwitch();
   const runningPlannedId = runningPlannedTaskId(activePlannedTaskId, runningTask);
 
   async function play(task: PlannedTask) {
-    if (runningTask) return;
-    await startTask({
+    if (runningPlannedId === task.id) return;
+    await switchTask({
       name: task.name,
       projectId: task.projectId,
       categoryId: task.categoryId,
