@@ -1,0 +1,159 @@
+# Fechamento do período: confiança no dado, troca e fechamento
+
+> Revisão de produto de 2026-12-20: leitura das quatro áreas centrais (overlay/acompanhamento,
+> lançamento manual, histórico, planejamento) e uma rodada de crítica com um agente sem contexto do
+> projeto. O usuário aprovou os achados e pediu para executar **todos**, numa branch só, **uma task
+> por sessão**, em qualquer ordem. Este documento é o contrato; o andamento fica no fim.
+
+## A tese
+
+O app **captura bem e fecha mal**. Para quem aponta horas por cliente, o resultado que importa é o
+período correto e enviado, não o cronômetro. Por isso o investimento vai para **confiança no dado**
+(intervalos reais, nada esquecido), **troca de tarefa barata** e **fechamento** (o que falta, o que
+já foi enviado, correção em lote). O Planejamento não ganha visão nova.
+
+## Como cada sessão trabalha
+
+1. Escolha uma task com status **pendente** na tabela do Andamento (o usuário pode indicar qual).
+2. Se ela tiver **decisão em aberto**, pergunte ao usuário antes de planejar (as recomendações estão
+   na própria task) e registre a resposta na task.
+3. Leia os docs do gatilho (§5 do `CLAUDE.md`) que a task toca. Planeje curto e implemente — a
+   implementação vai para sub-agente; a sessão principal orquestra e revisa.
+4. Testes, `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm lint`, `pnpm format:check`.
+5. **Pare e entregue ao usuário: o que mudou e como testar** (roteiro passo a passo no app).
+6. Com o OK dele: `code-quality-reviewer`, commit na branch `feat/fechamento-do-periodo`, atualize
+   o Andamento (status, commit, achados) e o doc da tela afetado, e faça o handoff.
+
+Restrições: tudo na branch `feat/fechamento-do-periodo` (saiu de `develop`). **Sem push e sem
+merge** até o usuário pedir. Paridade UI ↔ API/MCP vale: comportamento novo de tarefa que a API
+também executa (parar, trocar, editar em lote) precisa existir lá.
+
+## Achados confirmados no código (2026-12-20)
+
+- **Pausa grava intervalo falso.** `pauseTask` e `resumeTask` regravam `startTime`
+  (`src/domain/usecases/tasks/PauseTask.ts`, `ResumeTask.ts`). Executado com os use cases reais:
+  9h–12h, pausa, retoma 13h, para 14h → exibido `13:00–17:00`, 4h; pausada às 12h e parada às 14h
+  → `12:00–15:00`, 3h. A duração está certa; o intervalo não, e pode terminar no futuro. A regra
+  escrita em `regras-de-negocio.md` §6.1 ("retomar continua de onde parou") não cobre isso.
+- **Parar tem três regras.** Tela Tarefas exige nome+projeto+categoria e não deixa ajustar o
+  término; o popup não exige e deixa ajustar; atalho global e bandeja param direto como
+  **Pendente** (`App.tsx`, `stopTask(false)`), sem envio por tarefa.
+- **Pendente não dispara o envio por tarefa** (`usePostStopLogic`, só `completed`). O envio
+  **diário** não olha isso — pega toda tarefa concluída no banco.
+- **Cancelar não tem desfazer** — a única ação destrutiva de tarefa sem volta.
+- **Trocar de tarefa custa parar + responder + iniciar.** `startTask` recusa com tarefa ativa; o
+  caminho de troca (`switchToTask`) já existe, usado por reuniões, API e link compartilhado.
+- **Selo "Enviado" das entradas de hoje só consulta o Google Sheets**
+  (`TodayEntriesSection.tsx`, `findSentIds("google_sheets", …)`).
+- **Editar depois de enviar não avisa nada.** `task_integration_log` guarda `sent_at`, mas nada
+  compara com `updatedAt`; no envio diário de Sheets e Clockify a tarefa já marcada é pulada para
+  sempre.
+- **Histórico:** sem estado de envio, sem edição em lote além de excluir/mover, busca só no Enter,
+  linha do tempo empilha todos os dias numa pista 6h–22h.
+- **Lançamento manual:** primeiro início sugerido é a hora atual mesmo em dia passado; sem lacunas,
+  sem aviso de sobreposição, total do dia sem meta, lista do mais recente ao mais antigo.
+- **Planejada de data única não feita some** no dia seguinte; não há "atrasadas".
+- **Overlay compacto não mostra o nome** da tarefa nem no tooltip.
+
+## O que fica de fora (decidido)
+
+Estimativa/capacidade do dia e planejado × realizado; captura automática de apps; desconto
+automático por ociosidade (pode perguntar, nunca descontar); vários timers simultâneos; quarta visão
+ou edição na Alocação; painel de gráficos; sincronização bidirecional; bloquear registro por
+sobreposição ou dado faltante (avisa ao registrar, exige só ao enviar).
+
+## Tasks
+
+### T1 — Pausa com intervalo real
+
+**Problema:** achado 1. **Entrega:** o registro mostra horários que aconteceram.
+**Decisão em aberto (D1):** (a) **retomar cria um registro novo** (recomendado: a tela Tarefas já
+agrupa iguais; atenção a arredondamento e descarte <1 min passarem a agir por trecho, e ao
+`plannedTaskId`/reunião rastreada que a nova linha precisa herdar) ou (b) guardar os trechos dentro
+da tarefa (mais fiel, exige migration e muda todo consumidor de intervalo e as integrações).
+**Registros antigos:** não inventar horário; no máximo marcar. **Testar:** o cenário 9–12/13–14.
+
+### T2 — Trocar de tarefa em um clique
+
+**Entrega:** ▶ de outra tarefa (popup, omnibox, Planejamento, Entradas de hoje) com uma ativa
+encerra a atual e inicia a nova via `switchToTask`; toast "Trocado de A para B" com Desfazer
+(restaura o timer anterior).
+**Decisão em aberto (D2):** a anterior termina como **Pendente** (recomendado) ou Concluída? Revoga
+a guarda "`startTask` não inicia nada havendo tarefa ativa" só para o gesto de troca — atualizar
+§6.1. Atenção à guarda do "Nova tarefa" do popup, que hoje depende do botão não existir.
+
+### T3 — Uma regra para parar
+
+**Entrega:** parar sempre salva; registro sem nome/projeto/categoria fica **incompleto**, com marca
+visível nas listas; a cobrança vai para o envio. Ajustar término em toda superfície com espaço
+(omnibox também); atalho e bandeja param direto com toast "Ajustar".
+**Decisões em aberto (D3):** (a) parar deixa de exigir dados na tela Tarefas? (recomendado: sim);
+(b) o envio automático por tarefa passa a depender de o registro estar completo, e não de
+"Concluída"? (recomendado: sim — "Concluída" fica só para a planejada); (c) atalho/bandeja: como
+Pendente (hoje) ou como Concluída?
+
+### T4 — Cancelar com desfazer
+
+**Entrega:** cancelar (popup, omnibox, barra de título) mostra toast com Desfazer e `Ctrl+Z`,
+restaurando a tarefa em execução com o tempo correndo desde o início original. Reaproveitar o
+padrão de `useTaskUndo`/`useUndoableDelete`. Sem confirmação.
+
+### T5 — Histórico como fechamento: estado de envio e pendências
+
+**Entrega:** por registro, estado por integração ativa — não enviado · enviado em DD/MM ·
+**alterado após o envio** (`updatedAt > sent_at`). Filtro "Pendências" (incompletos, não enviados,
+alterados). Dizer "enviado em", nunca "sincronizado". Inclui corrigir o selo das Entradas de hoje
+para todas as integrações ativas, não só Sheets.
+**Atenção:** o envio diário de Sheets/Clockify pula tarefa já marcada; decidir com o usuário se
+"alterado após o envio" volta a ser elegível ao reenvio (Monday é upsert; Clockify duplicaria).
+
+### T6 — Edição em lote no Histórico
+
+**Entrega:** na seleção, além de Excluir e Mover: definir projeto, categoria (respeitando
+`project_categories`) e faturável, com Desfazer. Avisar quando a seleção tem registro já enviado.
+Use case no domínio + rota na API/MCP.
+
+### T7 — Lançamento manual que enxerga o dia
+
+**Entrega:** (a) primeiro início sugerido em dia passado = fim do último registro do dia, ou início
+de jornada se vazio; (b) lista em ordem cronológica com **lacunas como linhas clicáveis**
+("11:00–13:00 sem registro") que preenchem o formulário; (c) aviso de sobreposição no formulário,
+sem bloquear; (d) total do dia contra a meta diária.
+**Decisão em aberto (D7):** ordem cronológica crescente substitui a atual (mais recente primeiro)?
+Lacuna mínima para aparecer (ex.: 15 min)? Precisa de "início de jornada" em Configurações?
+
+### T8 — Rede contra esquecimento
+
+**Entrega:** aviso (toast/notificação do SO) de timer rodando há mais que N horas, e de "nada
+rodando" dentro da jornada; um aviso por episódio, limites configuráveis, desligável.
+**Decisão em aberto (D8):** a jornada (início/fim, dias) entra em Configurações? Valores padrão?
+Notificação do SO ou toast do app?
+
+### T9 — Planejadas atrasadas
+
+**Entrega:** data única não concluída de dias passados aparece numa seção **Atrasadas** (lista do
+omnibox e popup; definir também no Planejamento), com Trazer para hoje · Reagendar · Descartar. Sem
+transporte automático. Recorrente e período não acumulam.
+
+### T10 — Ajustes pequenos
+
+**Entrega:** nome da tarefa no tooltip do overlay compacto; busca do Histórico enquanto digita
+(debounce); linha do tempo do Histórico com uma pista por dia.
+
+## Andamento
+
+| Task                             | Status   | Commit | Observação                                       |
+| -------------------------------- | -------- | ------ | ------------------------------------------------ |
+| T1 Pausa com intervalo real      | pendente | —      | D1 em aberto                                     |
+| T2 Troca em um clique            | pendente | —      | D2 em aberto                                     |
+| T3 Uma regra para parar          | pendente | —      | D3 em aberto                                     |
+| T4 Cancelar com desfazer         | pendente | —      | —                                                |
+| T5 Histórico: envio e pendências | pendente | —      | decisão sobre reenvio                            |
+| T6 Edição em lote                | pendente | —      | melhor depois de T5                              |
+| T7 Lançamento manual e lacunas   | pendente | —      | D7 em aberto; lacunas confiáveis só depois de T1 |
+| T8 Rede contra esquecimento      | pendente | —      | D8 em aberto                                     |
+| T9 Planejadas atrasadas          | pendente | —      | —                                                |
+| T10 Ajustes pequenos             | pendente | —      | —                                                |
+
+**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão de
+início: T1, porque lacunas, sobreposição e linha do tempo dependem de intervalos corretos.

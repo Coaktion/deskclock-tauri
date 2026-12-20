@@ -96,6 +96,7 @@ aberta. Doc novo de arquitetura, tela, integração ou spec: `docs-internal/`.
 | vai mexer em **deeplink, link de compartilhar tarefa ou no que o link carrega** | `docs-internal/specs/compartilhar-tarefa.md` — o contrato e, principalmente, o que **não** viaja |
 | vai mexer na **API local ou no MCP** (rota, `op` da ponte, tool) | `docs-internal/specs/api-local-nucleo.md` e `docs-internal/specs/mcp.md` — `op` nova se classifica em `src-tauri/mcp-ops.json` |
 | vai mexer no **backup do banco no Drive** | `docs-internal/specs/backup-google-drive.md` — execução em fases, uma por sessão |
+| vai mexer em **pausa, parar, trocar, cancelar, lacunas, estado de envio ou edição em lote** | `docs-internal/specs/fechamento-do-periodo.md` — tasks T1–T10, uma por sessão, e o andamento |
 | quer saber **por que** algo é assim | `docs-internal/historico-de-decisoes.md` e `git log` |
 
 ### 5.1 De-para das seções antigas
