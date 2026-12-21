@@ -92,10 +92,6 @@ use tauri_plugin_deep_link::DeepLinkExt;
 #[cfg(target_os = "windows")]
 static APP_HANDLE: OnceLock<tauri::AppHandle> = OnceLock::new();
 
-// ID único para o timer de re-afirmação pós-Win+D.
-#[cfg(target_os = "windows")]
-const TIMER_ID_TOPMOST: usize = 1001;
-
 /// Chamado pelo timer 100 ms após detectar Win+D / "Mostrar Área de Trabalho".
 /// A barra de tarefas reasserta HWND_TOPMOST depois do EVENT_SYSTEM_FOREGROUND,
 /// então re-afirmamos os overlays com um pequeno atraso para ganhar o race condition.
@@ -103,13 +99,14 @@ const TIMER_ID_TOPMOST: usize = 1001;
 unsafe extern "system" fn timer_topmost_proc(
     _hwnd: windows::Win32::Foundation::HWND,
     _msg: u32,
-    _id: usize,
+    id: usize,
     _time: u32,
 ) {
     use windows::Win32::UI::WindowsAndMessaging::{
         KillTimer, SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     };
-    let _ = KillTimer(None, TIMER_ID_TOPMOST);
+    // Timer sem janela recebe um id do Windows, e não o pedido no `SetTimer`.
+    let _ = KillTimer(None, id);
     let Some(handle) = APP_HANDLE.get() else {
         return;
     };
@@ -186,7 +183,7 @@ unsafe extern "system" fn win_event_proc(
         if len > 0 {
             let class_name = String::from_utf16_lossy(&class_buf[..len as usize]);
             if matches!(class_name.as_str(), "WorkerW" | "Progman") {
-                SetTimer(None, TIMER_ID_TOPMOST, 100, Some(timer_topmost_proc));
+                SetTimer(None, 0, 100, Some(timer_topmost_proc));
             }
         }
     }
