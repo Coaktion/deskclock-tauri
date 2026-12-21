@@ -205,18 +205,18 @@ depois da última tecla no nome, campo vazio também busca, Enter segue imediato
 
 ## Andamento
 
-| Task                             | Status   | Commit  | Observação                                       |
-| -------------------------------- | -------- | ------- | ------------------------------------------------ |
-| T1 Pausa com intervalo real      | feito    | 56890c8 | D1=(a), migration 019; achados abaixo            |
-| T2 Troca em um clique            | feito    | 30b1e3f | D2=Concluída; desfazer abre trecho se enviada    |
-| T3 Uma regra para parar          | pendente | —       | D3 em aberto                                     |
-| T4 Cancelar com desfazer         | feito    | b7ecb23 | execução inteira; vaga de desfazer com a troca   |
-| T5 Histórico: envio e pendências | pendente | —       | decisão sobre reenvio                            |
-| T6 Edição em lote                | pendente | —       | melhor depois de T5                              |
-| T7 Lançamento manual e lacunas   | feito    | cdee4a0 | D7 decidida; lacunas numa faixa do dia           |
-| T8 Rede contra esquecimento      | feito    | 8fed602 | D8 decidida; notificação pelo Rust + AUMID       |
-| T9 Planejadas atrasadas          | pendente | —       | —                                                |
-| T10 Ajustes pequenos             | feito    | fb54c48 | forma decidida; eixo ajustado aos dados          |
+| Task                             | Status   | Commit  | Observação                                     |
+| -------------------------------- | -------- | ------- | ---------------------------------------------- |
+| T1 Pausa com intervalo real      | feito    | 56890c8 | D1=(a), migration 019; achados abaixo          |
+| T2 Troca em um clique            | feito    | 30b1e3f | D2=Concluída; desfazer abre trecho se enviada  |
+| T3 Uma regra para parar          | pendente | —       | D3 em aberto                                   |
+| T4 Cancelar com desfazer         | feito    | b7ecb23 | execução inteira; vaga de desfazer com a troca |
+| T5 Histórico: envio e pendências | pendente | —       | decisão sobre reenvio                          |
+| T6 Edição em lote                | pendente | —       | melhor depois de T5                            |
+| T7 Lançamento manual e lacunas   | feito    | cdee4a0 | D7 decidida; lacunas numa faixa do dia         |
+| T8 Rede contra esquecimento      | feito    | 8fed602 | D8 decidida; notificação pelo Rust + AUMID     |
+| T9 Planejadas atrasadas          | fora     | —       | descartada pelo usuário em 2026-12-21          |
+| T10 Ajustes pequenos             | feito    | fb54c48 | forma decidida; eixo ajustado aos dados        |
 
 **T1 (2026-12-20), achados e pendências:**
 
@@ -315,6 +315,7 @@ depois da última tecla no nome, campo vazio também busca, Enter segue imediato
   início/fim já estreitados no `TimelineBar`); `startHour`/`endHour` do layout só servem aos testes;
   verificação visual nos 2 modos × 4 acentos e do eixo `sticky` com muitos dias não foi feita.
 
-**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T9
-(planejadas atrasadas, sem decisão em aberto). T3 e T5 têm decisão em aberto; T6 fica melhor
-depois da T5.
+**T9 (2026-12-21):** descartada pelo usuário antes da implementação — não seguir com ela.
+
+**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". T3 e T5 têm
+decisão em aberto; T6 fica melhor depois da T5.
