@@ -141,8 +141,32 @@ Branch `feat/notificacao-com-botoes`, que sai de `develop` (b23d4de). Sem push.
 
 ## Andamento
 
-| Etapa              | Status                | Commit | Observação                                                 |
-| ------------------ | --------------------- | ------ | ---------------------------------------------------------- |
-| Spec e decisões    | feito                 | —      | D1–D4                                                      |
-| Implementação      | feito (não commitado) | —      | gate local verde; falta o code-quality-reviewer e o commit |
-| Verificação manual | pendente              | —      | Windows                                                    |
+| Etapa              | Status   | Commit  | Observação                                       |
+| ------------------ | -------- | ------- | ------------------------------------------------ |
+| Spec e decisões    | feito    | 7404a9f | D1–D4                                            |
+| Implementação      | feito    | 43420f5 | reviewer PASS; código Windows não compilado aqui |
+| Verificação manual | pendente | —       | **próximo passo**: roteiro abaixo no Windows     |
+
+### Roteiro da verificação manual (Windows)
+
+Gere o build com a skill `windows-build`. Para provocar os avisos rápido, baixe os limites em
+Configurações → Geral → Avisos (o ocioso no menor valor aceito; a pausada usa o mesmo limite).
+
+1. **Compila no Windows** — o ramo `cfg(windows)` de `show_with_actions` e o
+   `notification_toast::show` nunca foram compilados no WSL.
+2. Ocioso: banner com "Iniciar tarefa" / "Agora não". "Iniciar tarefa" traz a janela com o
+   omnibox focado; "Agora não" fecha sem trazer a janela.
+3. Pausada: "Retomar" retoma; num aviso novo, "Parar" para.
+4. Clique no corpo traz a janela principal.
+5. Deixe o banner expirar e clique na Central de Ações, com o app aberto: a ação roda.
+6. Feche o app e clique no botão na Central: o app abre e **não** age (nonce em memória).
+7. Clique tardio: pause, espere o aviso, retome pela UI, clique "Retomar" no aviso antigo — só abre.
+8. Confirme que "Agora não" com rótulo próprio (`activationType="system"`) funciona sem
+   `scenario="reminder"`.
+
+### Menores do reviewer deixados de lado (registro)
+
+Nonce não consumido quando o envio cai no fallback ou a notificação fecha sem clique no Linux
+(limitado pelo teto de 64); tupla vs. struct nos botões do Linux; filtro de `actions` vazio
+duplicado em TS e Rust; falha do `resumeTask`/`stopTask` no clique é engolida sem log; sem teste do
+`TauriNotifier` e do foco `"start"` no `Omnibox`.
