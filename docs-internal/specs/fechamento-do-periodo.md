@@ -207,7 +207,7 @@ transporte automático. Recorrente e período não acumulam.
 | T5 Histórico: envio e pendências | pendente | —       | decisão sobre reenvio                            |
 | T6 Edição em lote                | pendente | —       | melhor depois de T5                              |
 | T7 Lançamento manual e lacunas   | feito    | cdee4a0 | D7 decidida; lacunas numa faixa do dia           |
-| T8 Rede contra esquecimento      | feito    | —       | D8 decidida; notificação pelo Rust + AUMID       |
+| T8 Rede contra esquecimento      | feito    | 8fed602 | D8 decidida; notificação pelo Rust + AUMID       |
 | T9 Planejadas atrasadas          | pendente | —       | —                                                |
 | T10 Ajustes pequenos             | pendente | —       | —                                                |
 
