@@ -101,6 +101,23 @@ ativa) é o `useForgetfulnessReminders`, só na janela principal.
   `HKCU\Software\Classes\AppUserModelId\com.deskclock.app` a cada boot
   (`src-tauri/src/notification_aumid.rs`), porque o instalador NSIS não refaz o atalho do Menu
   Iniciar numa atualização. Envio e falha ficam no log do app.
+- **Botões** (`specs/notificacao-com-botoes.md`). Mapa em `forgetfulnessReminderMessages.ts`:
+  - Ocioso: **Iniciar tarefa** (abre Tarefas com o omnibox focado) / **Agora não**.
+  - Pausada: **Retomar** / **Parar**.
+  - Timer longo: **Parar** / **Continuar**.
+  - "Agora não" e "Continuar" só descartam e não abrem a janela. Clicar no **corpo** abre a janela
+    principal. "Parar" para sem concluir, como o atalho global.
+- **Clique tardio** (da Central de Ações, horas depois): a ação só vale se ainda descreve o estado
+  de agora (`resolveReminderAction`, em `domain/usecases/tasks/reminderActions.ts`). "Retomar" exige
+  o **mesmo registro** ainda pausado; "Parar", o mesmo registro ativo (rodando ou pausado);
+  "Iniciar tarefa", nada ativo. Nos outros casos o clique só abre o app. Retomar abre registro novo
+  (§6.1), então o botão de uma pausa antiga não age sobre uma pausa nova da mesma tarefa.
+- **Segurança:** o `deskclock://reminder?action=…&n=<nonce>&ctx=<id>` é público. Cada aviso leva um
+  nonce aleatório, em memória no Rust, que vale uma vez. Sem nonce válido (inclusive depois de
+  reiniciar o app), o link só traz a janela para a frente.
+- **Por SO:** Windows, toast montado à mão com ativação por protocolo (funciona no banner, na Central
+  e com o app fechado); Linux, D-Bus do `notify-rust`, melhor esforço depois que o banner some;
+  macOS, só o texto. Se o caminho com botões falha, sai a notificação só com texto.
 
 ### 6.2 Billable
 - Ao selecionar uma Categoria, o campo billable é preenchido com `category.default_billable`.

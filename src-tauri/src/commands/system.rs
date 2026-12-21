@@ -114,20 +114,90 @@ pub fn log_frontend(level: String, context: String, message: String) {
     }
 }
 
+/// Botão de uma notificação: o `id` volta no clique, o `label` aparece.
+#[derive(Debug, serde::Deserialize)]
+pub struct NotificationAction {
+    pub id: String,
+    pub label: String,
+}
+
 /// Notificação do sistema (avisos contra esquecimento, T8). Sai pelo Rust, e não
 /// pelo `window.Notification` do plugin no frontend: aquele caminho não devolve
 /// erro, e no Windows o aviso sumia sem deixar rastro. Aqui o envio e a falha
 /// ficam no log.
+///
+/// Com `actions`, sai com botões por um caminho próprio de cada SO
+/// (`specs/notificacao-com-botoes.md`); `ctx` é opaco e volta com o clique. Se
+/// esse caminho falha, ou o SO não tem botões (macOS), cai na notificação só com
+/// texto. Sem `actions`, é exatamente o envio de antes.
+///
+/// `async` para sair da thread principal: o `show()` do D-Bus (Linux) é
+/// síncrono e, com o servidor de notificações lento, congelaria a UI.
 #[tauri::command]
-pub fn show_notification(app: tauri::AppHandle, title: String, body: String) -> Result<(), String> {
-    use tauri_plugin_notification::NotificationExt;
-    match app
-        .notification()
-        .builder()
-        .title(&title)
-        .body(&body)
-        .show()
+pub async fn show_notification(
+    app: tauri::AppHandle,
+    title: String,
+    body: String,
+    actions: Option<Vec<NotificationAction>>,
+    ctx: Option<String>,
+) -> Result<(), String> {
+    if let Some(actions) = actions.filter(|a| !a.is_empty()) {
+        match show_with_actions(&app, &title, &body, &actions, ctx) {
+            Ok(true) => {
+                log::info!("[notification] enviada com botões: {title}");
+                return Ok(());
+            }
+            Ok(false) => {}
+            Err(e) => log::warn!("[notification] botões falharam ({title}), só texto: {e}"),
+        }
+    }
+    show_plain(&app, &title, &body)
+}
+
+/// `Ok(false)`: o SO não tem caminho com botões.
+#[cfg_attr(
+    not(any(target_os = "windows", target_os = "linux")),
+    allow(unused_variables)
+)]
+fn show_with_actions(
+    app: &tauri::AppHandle,
+    title: &str,
+    body: &str,
+    actions: &[NotificationAction],
+    ctx: Option<String>,
+) -> Result<bool, String> {
+    #[cfg(target_os = "windows")]
     {
+        use crate::notification_toast::{self, ToastButton};
+        let nonce = crate::reminder_link::issue_nonce(app);
+        let buttons: Vec<ToastButton> = actions
+            .iter()
+            .map(|a| ToastButton {
+                id: &a.id,
+                label: &a.label,
+            })
+            .collect();
+        let xml = notification_toast::toast_xml(title, body, &buttons, &nonce, ctx.as_deref());
+        notification_toast::show(&app.config().identifier, &xml).map_err(|e| e.to_string())?;
+        Ok(true)
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let nonce = crate::reminder_link::issue_nonce(app);
+        let buttons: Vec<(String, String)> = actions
+            .iter()
+            .map(|a| (a.id.clone(), a.label.clone()))
+            .collect();
+        crate::notification_dbus::show(app, title, body, &buttons, nonce, ctx)?;
+        Ok(true)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    Ok(false)
+}
+
+fn show_plain(app: &tauri::AppHandle, title: &str, body: &str) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    match app.notification().builder().title(title).body(body).show() {
         Ok(()) => {
             log::info!("[notification] enviada: {title}");
             Ok(())

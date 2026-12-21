@@ -14,8 +14,20 @@ crate-type = ["cdylib", "rlib"]
 tauri-build = { version = "2.6.3", features = [] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging", "Win32_UI_Accessibility"] }
+# `UI_Notifications` + `Data_Xml_Dom`: o toast com botões por protocolo (notification_toast.rs).
+windows = { version = "0.61", features = [
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Accessibility",
+  "Foundation",
+  "Data_Xml_Dom",
+  "UI_Notifications",
+] }
 winreg = "0.10"
+
+# Notificação com botões no Linux (notification_dbus.rs). Já vinha pelo
+# tauri-plugin-notification, com as mesmas features padrão: o cargo unifica.
+[target.'cfg(target_os = "linux")'.dependencies]
+notify-rust = "4.18"
 
 [dependencies]
 serde_json = "1.0"

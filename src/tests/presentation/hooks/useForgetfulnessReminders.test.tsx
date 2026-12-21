@@ -70,7 +70,14 @@ describe("useForgetfulnessReminders", () => {
     expect(notify).toHaveBeenCalledOnce();
     expect(notify).toHaveBeenCalledWith(
       "Nada rodando há 30m",
-      "Inicie uma tarefa ou lance o tempo no DeskClock."
+      "Inicie uma tarefa ou lance o tempo no DeskClock.",
+      {
+        actions: [
+          { id: "start", label: "Iniciar tarefa" },
+          { id: "dismiss", label: "Agora não" },
+        ],
+        context: null,
+      }
     );
     await advance(5 * 60_000);
     expect(notify).toHaveBeenCalledOnce();
@@ -96,7 +103,8 @@ describe("useForgetfulnessReminders", () => {
     expect(notify).toHaveBeenCalledOnce();
     expect(notify).toHaveBeenCalledWith(
       "Tarefa pausada há 30m",
-      '"Revisar" — retomar ou parar no DeskClock.'
+      '"Revisar" — retomar ou parar no DeskClock.',
+      expect.objectContaining({ context: "t1" })
     );
   });
 
@@ -119,7 +127,8 @@ describe("useForgetfulnessReminders", () => {
     expect(notify).toHaveBeenCalledOnce();
     expect(notify).toHaveBeenCalledWith(
       "Timer rodando há 4h",
-      '"Revisar" — parar ou ajustar no DeskClock.'
+      '"Revisar" — parar ou ajustar no DeskClock.',
+      expect.objectContaining({ context: "t1" })
     );
   });
 
@@ -143,6 +152,10 @@ describe("useForgetfulnessReminders", () => {
     await advance(39 * 60_000);
     expect(notify).not.toHaveBeenCalled();
     await advance(60_000);
-    expect(notify).toHaveBeenCalledWith("Nada rodando há 30m", expect.any(String));
+    expect(notify).toHaveBeenCalledWith(
+      "Nada rodando há 30m",
+      expect.any(String),
+      expect.anything()
+    );
   });
 });

@@ -1,4 +1,6 @@
+import type { NotificationAction, NotificationOptions } from "@domain/integrations/INotifier";
 import type { DueReminder } from "@domain/usecases/tasks/forgetfulnessReminders";
+import type { ReminderActionId } from "@domain/usecases/tasks/reminderActions";
 import { formatDurationShort } from "@shared/utils/time";
 import { taskLabel } from "./taskSwitchMessages";
 
@@ -20,6 +22,35 @@ export function reminderNotification(reminder: DueReminder): { title: string; bo
       return {
         title: `Nada rodando há ${elapsed}`,
         body: "Inicie uma tarefa ou lance o tempo no DeskClock.",
+      };
+  }
+}
+
+function button(id: ReminderActionId, label: string): NotificationAction {
+  return { id, label };
+}
+
+/**
+ * Os botões de cada aviso (decisão D3 de `specs/notificacao-com-botoes.md`) e o
+ * contexto que o clique devolve: o id do registro ativo, para conferir se a
+ * ação ainda vale (`resolveReminderAction`).
+ */
+export function reminderNotificationOptions(reminder: DueReminder): NotificationOptions {
+  switch (reminder.kind) {
+    case "longTimer":
+      return {
+        actions: [button("stop", "Parar"), button("dismiss", "Continuar")],
+        context: reminder.taskId,
+      };
+    case "paused":
+      return {
+        actions: [button("resume", "Retomar"), button("stop", "Parar")],
+        context: reminder.taskId,
+      };
+    case "idle":
+      return {
+        actions: [button("start", "Iniciar tarefa"), button("dismiss", "Agora não")],
+        context: null,
       };
   }
 }

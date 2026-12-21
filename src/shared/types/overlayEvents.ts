@@ -40,6 +40,8 @@ export const OVERLAY_EVENTS = {
   DEEPLINK_START_TASK: "deeplink:start-task",
   DEEPLINK_RETROACTIVE_PREFILL: "deeplink:retroactive-prefill",
   DEEPLINK_SHARE_TASK: "deeplink:share-task",
+  /** Rust → main: botão de um aviso contra esquecimento, já com o nonce validado. */
+  REMINDER_ACTION: "reminder:action",
   OVERLAY_POPUP_CLOSED: "overlay-popup:closed",
   MEETING_PROMPT: "meeting-prompt",
   MEETING_PROMPT_RESPONSE: "meeting-prompt:response",

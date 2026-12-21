@@ -178,7 +178,8 @@ rodando**. Texto com chamada para ação — título com o tempo, corpo com o qu
 "Timer rodando há 4h" / "\"<nome>\" — parar ou ajustar no DeskClock."; "Nada rodando há 30m" /
 "Inicie uma tarefa ou lance o tempo no DeskClock."; "Tarefa pausada há 30m" / "\"<nome>\" —
 retomar ou parar no DeskClock.". Clicar na notificação não abre o app (o plugin não tem ação de
-clique no desktop).
+clique no desktop). *Revisto em `notificacao-com-botoes.md`: os avisos ganharam botões e o clique
+no corpo abre o app.*
 
 **Revisto no teste do Windows (2026-12-21):** o aviso de nada rodando saía na abertura do app
 (jornada já começada, nada lançado); decisão do usuário: o tempo parado **conta também da abertura

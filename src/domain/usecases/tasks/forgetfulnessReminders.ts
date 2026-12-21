@@ -31,9 +31,13 @@ export interface ReminderSettings {
 
 export type ActiveTaskSnapshot = Pick<Task, "id" | "name" | "status" | "startTime" | "endTime">;
 
+/**
+ * `taskId` é o registro ativo no instante do aviso — é o contexto que os botões
+ * da notificação levam para conferir, no clique, se a ação ainda vale.
+ */
 export type DueReminder =
-  | { kind: "longTimer"; key: string; elapsedMs: number; taskName: string | null }
-  | { kind: "paused"; key: string; elapsedMs: number; taskName: string | null }
+  | { kind: "longTimer"; key: string; elapsedMs: number; taskId: string; taskName: string | null }
+  | { kind: "paused"; key: string; elapsedMs: number; taskId: string; taskName: string | null }
   | { kind: "idle"; key: string; elapsedMs: number };
 
 const MINUTE_MS = 60_000;
@@ -61,7 +65,13 @@ function longTimerReminder(
   // (id novo, `startTime` novo), e quem pausou e voltou começa a contar de novo.
   const elapsedMs = nowMs - new Date(active.startTime).getTime();
   if (!(elapsedMs >= settings.longTimerReminderHours * HOUR_MS)) return null;
-  return { kind: "longTimer", key: `longTimer:${active.id}`, elapsedMs, taskName: active.name };
+  return {
+    kind: "longTimer",
+    key: `longTimer:${active.id}`,
+    elapsedMs,
+    taskId: active.id,
+    taskName: active.name,
+  };
 }
 
 function idleReminder(
@@ -97,7 +107,7 @@ function idleReminder(
   // intervalo.
   const key = `idle:${sinceMs}`;
   if (active?.status === "paused") {
-    return { kind: "paused", key, elapsedMs, taskName: active.name };
+    return { kind: "paused", key, elapsedMs, taskId: active.id, taskName: active.name };
   }
   return { kind: "idle", key, elapsedMs };
 }

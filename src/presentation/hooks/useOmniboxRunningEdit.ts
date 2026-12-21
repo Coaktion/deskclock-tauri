@@ -8,9 +8,11 @@ import type { RunningTaskContextValue } from "@presentation/contexts/RunningTask
 
 /**
  * Pedido de fora do omnibox: `edit` vem do overlay (abrir o chip que falta),
- * `stop` vem da barra de título (abrir o fluxo de parada aqui).
+ * `stop` vem da barra de título (abrir o fluxo de parada aqui), `start` vem do
+ * "Iniciar tarefa" da notificação (focar o campo vazio — quem atende é o
+ * `Omnibox`, porque o campo é do rascunho).
  */
-export type OmniboxFocus = "edit" | "stop" | null;
+export type OmniboxFocus = "edit" | "stop" | "start" | null;
 
 interface UseOmniboxRunningEditParams {
   runningTask: Task | null;
@@ -77,7 +79,7 @@ export function useOmniboxRunningEdit({
   // abriria com os nomes em branco e nunca seria refeito. Então espera sem
   // consumir.
   useEffect(() => {
-    if (!omniboxFocus || catalogsLoading) return;
+    if (!omniboxFocus || omniboxFocus === "start" || catalogsLoading) return;
     if (omniboxFocus === "stop") {
       handleStopClick();
     } else if (runningTask && !runningTask.projectId) {

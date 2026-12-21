@@ -42,7 +42,13 @@ describe("dueReminders — timer rodando há muito tempo", () => {
     const running = task({ startTime: iso("08:00") });
     expect(dueReminders(at("11:59"), running, null, SETTINGS)).toEqual([]);
     expect(dueReminders(at("12:00"), running, null, SETTINGS)).toEqual([
-      { kind: "longTimer", key: "longTimer:t1", elapsedMs: 4 * 3600_000, taskName: "Revisar" },
+      {
+        kind: "longTimer",
+        key: "longTimer:t1",
+        elapsedMs: 4 * 3600_000,
+        taskId: "t1",
+        taskName: "Revisar",
+      },
     ]);
   });
 
@@ -129,6 +135,7 @@ describe("dueReminders — nada rodando na jornada", () => {
         kind: "paused",
         key: `idle:${at("12:10").getTime()}`,
         elapsedMs: 30 * 60_000,
+        taskId: "t1",
         taskName: "Revisar",
       },
     ]);

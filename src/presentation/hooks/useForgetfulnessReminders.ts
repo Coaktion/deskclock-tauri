@@ -9,7 +9,7 @@ import {
 } from "@domain/usecases/tasks/forgetfulnessReminders";
 import type { ConfigContextValue } from "@shared/types/appConfig";
 import { addDaysISO, endOfDayISO, startOfDayISO, todayISO } from "@shared/utils/time";
-import { reminderNotification } from "./forgetfulnessReminderMessages";
+import { reminderNotification, reminderNotificationOptions } from "./forgetfulnessReminderMessages";
 
 const TICK_MS = 60_000;
 
@@ -85,7 +85,7 @@ export function useForgetfulnessReminders(
         warnedRef.current.add(reminder.key);
         const { title, body } = reminderNotification(reminder);
         notifierRef.current ??= createNotifier();
-        await notifierRef.current.notify(title, body);
+        await notifierRef.current.notify(title, body, reminderNotificationOptions(reminder));
       }
     } catch {
       // Falha de leitura do banco: o próximo tique tenta de novo.

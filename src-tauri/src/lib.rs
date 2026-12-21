@@ -3,6 +3,10 @@ mod commands;
 mod database;
 mod mcp;
 mod notification_aumid;
+#[cfg(target_os = "linux")]
+mod notification_dbus;
+mod notification_toast;
+mod reminder_link;
 mod tray;
 
 use std::collections::HashMap;
@@ -372,6 +376,15 @@ fn handle_deep_link(app: &tauri::AppHandle, raw: &str) -> Result<(), String> {
             }
             _ => Err(format!("Ação de tarefa desconhecida no link: '{sub_path}'")),
         },
+        reminder_link::ROUTE => {
+            reminder_link::dispatch(
+                app,
+                params.get("action").map(String::as_str),
+                params.get("n").map(String::as_str),
+                params.get("ctx").map(String::as_str),
+            );
+            Ok(())
+        }
         "retroactive" => {
             navigate_to(app, "retroactive");
             if !params.is_empty() {
@@ -500,6 +513,10 @@ pub fn run() {
             app.manage(PendingStartTask(Mutex::new(None)));
             app.manage(PendingRetroactivePrefill(Mutex::new(None)));
             app.manage(PendingSharedTask(Mutex::new(None)));
+            app.manage(reminder_link::PendingReminderAction(Mutex::new(None)));
+            app.manage(reminder_link::ReminderNonces(Mutex::new(
+                reminder_link::NonceStore::default(),
+            )));
             // A API local lê o mesmo banco: sem migração aplicada, ela serviria dados
             // de um schema que o resto do app já rejeitou.
             if db_ready {
@@ -567,6 +584,7 @@ pub fn run() {
             get_pending_start_task,
             get_pending_retroactive_prefill,
             get_pending_shared_task,
+            reminder_link::get_pending_reminder_action,
             open_deep_link,
             log_frontend,
             show_notification,
@@ -574,6 +592,35 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+/// O link que o toast monta chega inteiro ao despachante pelo parser do deeplink.
+#[cfg(test)]
+mod reminder_route {
+    use super::{parse_query, reminder_link};
+
+    #[test]
+    fn link_do_botao_volta_pelo_parser_do_deeplink() {
+        let url = reminder_link::link("resume", "n1", Some("id com espaço+&"));
+        let query = url.split_once('?').unwrap().1;
+        let params = parse_query(query);
+        let mut store = reminder_link::NonceStore::default();
+        store.issue("n1".into());
+        let outcome = reminder_link::decide(
+            params.get("action").map(String::as_str),
+            params.get("n").map(String::as_str),
+            params.get("ctx").map(String::as_str),
+            &mut store,
+        );
+        assert_eq!(
+            outcome,
+            reminder_link::ReminderOutcome::Dispatch(reminder_link::ReminderActionPayload {
+                action: "resume".into(),
+                ctx: Some("id com espaço+&".into()),
+                nonce: "n1".into(),
+            })
+        );
+    }
 }
 
 /// A ACL recusa em runtime o comando que ficou fora do manifesto ou da

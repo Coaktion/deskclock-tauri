@@ -87,6 +87,14 @@ describe("useOmniboxRunningEdit — pedido de foco", () => {
     expect(onOmniboxFocusHandled).toHaveBeenCalledTimes(1);
   });
 
+  it("start: não é dele — o campo vazio é do rascunho, e quem consome é o Omnibox", () => {
+    const { result, onOmniboxFocusHandled } = setup("start", null);
+
+    expect(result.current.editingRunningChip).toBeNull();
+    expect(result.current.confirmingStop).toBe(false);
+    expect(onOmniboxFocusHandled).not.toHaveBeenCalled();
+  });
+
   it("edit: abre o chip de projeto quando a tarefa não tem projeto", () => {
     const { result, onOmniboxFocusHandled } = setup("edit", makeTask({ projectId: null }));
 

@@ -23,6 +23,7 @@ import { useGlobalShortcuts } from "@presentation/hooks/useGlobalShortcuts";
 import { useMeetingTracker } from "@presentation/hooks/useMeetingTracker";
 import { useMondayItemTracker } from "@presentation/hooks/useMondayItemTracker";
 import { useMondayProjectsTracker } from "@presentation/hooks/useMondayProjectsTracker";
+import { useReminderActions } from "@presentation/hooks/useReminderActions";
 import { useRunningTask } from "@presentation/hooks/useRunningTask";
 import { useStartupWindow } from "@presentation/hooks/useStartupWindow";
 import { useUpdateNotifier } from "@presentation/hooks/useUpdateNotifier";
@@ -98,6 +99,7 @@ function MainContent({
   onOmniboxFocusHandled,
   onStopRequest,
   onOpenRequest,
+  onStartRequest,
 }: {
   page: Page;
   setPage: (p: Page) => void;
@@ -107,6 +109,7 @@ function MainContent({
   onOmniboxFocusHandled: () => void;
   onStopRequest: () => void;
   onOpenRequest: () => void;
+  onStartRequest: () => void;
 }) {
   const { startTask, pauseTask, resumeTask, stopTask, runningTask } = useRunningTask();
   const priorSeconds = useExecutionPriorSeconds(runningTask);
@@ -127,6 +130,8 @@ function MainContent({
   // Avisos de timer esquecido e de nada rodando na jornada (T8). Aqui, e não
   // ao lado dos agendadores do `AppInner`, porque lê a tarefa ativa.
   useForgetfulnessReminders(config, runningTask, taskRepo, createNotifier);
+  // Os botões desses avisos, que voltam do SO pelo deeplink.
+  useReminderActions(onStartRequest);
 
   // Ctrl+1–7 navigates directly
   useEffect(() => {
@@ -421,6 +426,7 @@ function AppInner() {
             onOmniboxFocusHandled={() => setOmniboxFocus(null)}
             onStopRequest={() => openTasksWith("stop")}
             onOpenRequest={() => openTasksWith("edit")}
+            onStartRequest={() => openTasksWith("start")}
           />
         </TourProvider>
       </RunningTaskUndoProvider>

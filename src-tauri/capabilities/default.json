@@ -62,6 +62,7 @@
     "allow-get-pending-start-task",
     "allow-get-pending-retroactive-prefill",
     "allow-get-pending-shared-task",
+    "allow-get-pending-reminder-action",
     "allow-open-deep-link",
     "allow-log-frontend",
     "allow-show-notification",

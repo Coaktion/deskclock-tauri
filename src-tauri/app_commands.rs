@@ -32,6 +32,7 @@ pub const SHARED_COMMANDS: &[&str] = &[
     "get_pending_start_task",
     "get_pending_retroactive_prefill",
     "get_pending_shared_task",
+    "get_pending_reminder_action",
     "open_deep_link",
     "log_frontend",
     "show_notification",

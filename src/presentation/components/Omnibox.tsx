@@ -80,6 +80,16 @@ export function Omnibox({
     resumeTask,
   });
 
+  // "Iniciar tarefa" da notificação: com tarefa ativa não há campo vazio para
+  // focar, e o pedido é consumido mesmo assim — pendurado, focaria o campo
+  // sozinho quando a tarefa parasse.
+  const draftInputRef = draft.inputRef;
+  useEffect(() => {
+    if (omniboxFocus !== "start") return;
+    if (!runningTask) draftInputRef.current?.focus();
+    onOmniboxFocusHandled?.();
+  }, [omniboxFocus, runningTask, draftInputRef, onOmniboxFocusHandled]);
+
   // Stable refs to reset functions so the effect only registers once
   const resetDraft = draft.reset;
   const resetEditing = edit.resetEditing;
