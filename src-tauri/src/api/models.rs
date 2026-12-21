@@ -1597,6 +1597,10 @@ pub struct GeneralSettingsDto {
     pub daily_goal_hours: u32,
     /// 1 a 168.
     pub weekly_goal_hours: u32,
+    /// Início da jornada, `HH:MM` 24h.
+    pub workday_start: String,
+    /// Fim da jornada, `HH:MM` 24h; depois do início.
+    pub workday_end: String,
     /// `monday` ou `sunday`.
     pub week_starts_on: String,
     pub show_weekend: bool,
@@ -1626,6 +1630,12 @@ pub struct GeneralSettingsPatch {
     pub daily_goal_hours: Option<u32>,
     #[serde(default)]
     pub weekly_goal_hours: Option<u32>,
+    /// `HH:MM` 24h.
+    #[serde(default)]
+    pub workday_start: Option<String>,
+    /// `HH:MM` 24h; depois do início (o gravado, se o início não vier junto).
+    #[serde(default)]
+    pub workday_end: Option<String>,
     #[serde(default)]
     pub week_starts_on: Option<String>,
     #[serde(default)]

@@ -10,12 +10,19 @@ import {
   SettingLabel,
   Toggle,
 } from "@presentation/components/ui";
-import { DEFAULT_SHOW_WEEKEND, DEFAULT_WEEK_START, type WeekStart } from "@shared/types/appConfig";
+import {
+  DEFAULT_SHOW_WEEKEND,
+  DEFAULT_WEEK_START,
+  DEFAULT_WORKDAY,
+  type WeekStart,
+} from "@shared/types/appConfig";
 import {
   DAILY_GOAL_RANGE,
   ROUNDING_TOLERANCE_OPTIONS,
   WEEKLY_GOAL_RANGE,
+  isHHMM,
   toggleRoundingSlot,
+  workdayRangeError,
 } from "@domain/usecases/settings/settingsRules";
 import {
   resetWindowPositions,
@@ -24,7 +31,7 @@ import {
   saveWeekStartsOn,
   tauriSettingsSystem,
 } from "@presentation/settings/settingsEffects";
-import { NumberInputWithCommit } from "./SettingsShared";
+import { NumberInputWithCommit, TimeInputWithCommit } from "./SettingsShared";
 
 /** Os dois modos da semana. O valor é o `WeekStart` em texto, e não um rótulo
  * paralelo: uma segunda grafia da mesma tabela é uma para sair de sincronia. */
@@ -72,6 +79,8 @@ export function GeralTab() {
   const [roundingTolerance, setRoundingTolerance] = useState(0);
   const [dailyGoalHours, setDailyGoalHours] = useState(8);
   const [weeklyGoalHours, setWeeklyGoalHours] = useState(40);
+  const [workdayStart, setWorkdayStart] = useState<string>(DEFAULT_WORKDAY.start);
+  const [workdayEnd, setWorkdayEnd] = useState<string>(DEFAULT_WORKDAY.end);
   const [weekStartsOn, setWeekStartsOn] = useState<WeekStart>(DEFAULT_WEEK_START);
   const [showWeekend, setShowWeekend] = useState(DEFAULT_SHOW_WEEKEND);
 
@@ -86,6 +95,8 @@ export function GeralTab() {
     setRoundingTolerance(config.get("roundingTolerance"));
     setDailyGoalHours(config.get("dailyGoalHours"));
     setWeeklyGoalHours(config.get("weeklyGoalHours"));
+    setWorkdayStart(config.get("workdayStart"));
+    setWorkdayEnd(config.get("workdayEnd"));
     setWeekStartsOn(config.get("weekStartsOn"));
     setShowWeekend(config.get("showWeekend"));
     tauriSettingsSystem.autostart
@@ -267,6 +278,31 @@ export function GeralTab() {
               await config.set("weeklyGoalHours", v);
             }}
           />
+        </SectionRow>
+        <SectionRow className="flex flex-col gap-2">
+          <div className="flex gap-4">
+            <TimeInputWithCommit
+              label="Início da jornada"
+              committed={workdayStart}
+              accept={(v) => isHHMM(v) && !workdayRangeError(v, workdayEnd)}
+              onCommit={async (v) => {
+                setWorkdayStart(v);
+                await config.set("workdayStart", v);
+              }}
+            />
+            <TimeInputWithCommit
+              label="Fim da jornada"
+              committed={workdayEnd}
+              accept={(v) => isHHMM(v) && !workdayRangeError(workdayStart, v)}
+              onCommit={async (v) => {
+                setWorkdayEnd(v);
+                await config.set("workdayEnd", v);
+              }}
+            />
+          </div>
+          <p className="text-xs text-fg-muted">
+            Delimita as lacunas do Lançamento manual. O fim vem depois do início.
+          </p>
         </SectionRow>
         <SectionRow className="flex items-center justify-between gap-4">
           <SettingLabel

@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   DAILY_GOAL_RANGE,
+  isHHMM,
   isIntegerInRange,
   isRoundingSlot,
   normalizeRoundingSlots,
   toggleRoundingSlot,
+  workdayRangeError,
 } from "@domain/usecases/settings/settingsRules";
 
 describe("settingsRules", () => {
@@ -33,5 +35,18 @@ describe("settingsRules", () => {
   it("normaliza a lista sem repetição e em ordem", () => {
     expect(normalizeRoundingSlots([45, 15, 45, 30])).toEqual([15, 30, 45]);
     expect(normalizeRoundingSlots([])).toEqual([]);
+  });
+
+  it("aceita só hora HH:MM de 24h", () => {
+    for (const ok of ["00:00", "09:00", "23:59"]) expect(isHHMM(ok), ok).toBe(true);
+    for (const bad of ["9:00", "24:00", "12:60", "09:00:00", 900, ""]) {
+      expect(isHHMM(bad), String(bad)).toBe(false);
+    }
+  });
+
+  it("a jornada termina depois de começar", () => {
+    expect(workdayRangeError("09:00", "18:00")).toBeNull();
+    expect(workdayRangeError("09:00", "09:00")).not.toBeNull();
+    expect(workdayRangeError("22:00", "06:00")).not.toBeNull();
   });
 });

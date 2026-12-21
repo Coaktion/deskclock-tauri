@@ -181,3 +181,13 @@ describe("useRetroactiveForm — aba IA", () => {
     expect(taskRepo.save).not.toHaveBeenCalled();
   });
 });
+
+describe("useRetroactiveForm — trecho da faixa do dia", () => {
+  it("fillInterval escreve início, fim e duração do trecho", () => {
+    const { result } = renderForm();
+    act(() => result.current.fillInterval("13:00", 5400));
+    expect(result.current.startTime).toBe("13:00");
+    expect(result.current.endTime).toBe("14:30");
+    expect(result.current.durationInput).toBe("01:30");
+  });
+});

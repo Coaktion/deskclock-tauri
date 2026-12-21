@@ -144,6 +144,17 @@ sem bloquear; (d) total do dia contra a meta diária.
 **Decisão em aberto (D7):** ordem cronológica crescente substitui a atual (mais recente primeiro)?
 Lacuna mínima para aparecer (ex.: 15 min)? Precisa de "início de jornada" em Configurações?
 
+**Decidido (2026-12-20):** D7 = lista **crescente, sempre** (substitui a atual); lacuna mínima
+**15 min, fixa**; **início e fim da jornada** entram já em Configurações → Geral → Jornada (com
+API/MCP), e o fim delimita a lacuna depois do último registro. Os dias da jornada ficam para a T8.
+
+**Revisto após o primeiro teste (2026-12-20):** lacuna como linha da lista foi rejeitada — parecia
+registro já lançado, e "uma lacuna = um lançamento" não serve (ninguém lança 8h de uma vez). As
+lacunas saem da lista (que fica só com apontamentos, crescente) e vão para uma **faixa do dia**
+acima dela: apontamentos como blocos, lacunas vazias; clicar numa lacuna seleciona ela inteira,
+**arrastar dentro dela seleciona um pedaço, encaixando em 15 min** e sem passar das bordas; a
+seleção vai para Início/Fim do formulário.
+
 ### T8 — Rede contra esquecimento
 
 **Entrega:** aviso (toast/notificação do SO) de timer rodando há mais que N horas, e de "nada

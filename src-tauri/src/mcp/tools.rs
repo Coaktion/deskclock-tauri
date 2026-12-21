@@ -1550,6 +1550,14 @@ pub struct UpdateGeneralSettingsArgs {
     /// Weekly goal in whole hours, 1 to 168.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weekly_goal_hours: Option<u32>,
+    /// Workday start, "HH:MM" (24h). Bounds the gaps shown in manual entry and is
+    /// the first suggested start on an empty past day.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workday_start: Option<String>,
+    /// Workday end, "HH:MM" (24h); must be after the start (the saved one when
+    /// only the end is passed).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workday_end: Option<String>,
     /// First day of the week, for the whole app (weekly totals, period shortcuts,
     /// Planning, calendar).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3664,8 +3672,8 @@ impl DeskClockMcp {
             what changes; omitted fields keep their value. Applies the same side effects as the \
             screen: startOnBoot registers or removes the app from the OS startup; weekStartsOn \
             and showWeekend update every open window. Values the screen does not offer (goals \
-            out of range, a slot that is not a multiple of 5 up to 60, another tolerance) are \
-            an error. Returns the whole group as it is now.",
+            out of range, a slot that is not a multiple of 5 up to 60, another tolerance, a \
+            workday end not after its start) are an error. Returns the whole group as it is now.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

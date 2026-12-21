@@ -20,7 +20,13 @@
 - **Overnight:** Se hora fim < hora início, considera-se que a tarefa cruzou meia-noite — end é atribuído ao dia seguinte.
 - **Cadeia de horários:** Após adicionar uma tarefa, o campo "Início" da próxima é automaticamente preenchido com o fim da tarefa recém-criada.
 - **Tecla Enter:** Cria a tarefa (exceto quando autocomplete está aberto — nesse caso, seleciona o item).
-- **Lista de tarefas do dia:** Tarefas completadas do dia selecionado, ordenadas da mais recente para a mais antiga.
+- **Lista de tarefas do dia:** Tarefas completadas do dia selecionado, em **ordem crescente** (a mais antiga no topo) — decisão D7 da T7 de `specs/fechamento-do-periodo.md`, 2026-12-20; antes era da mais recente para a mais antiga. A lista mostra **só apontamentos**: lacuna como linha da lista foi testada e rejeitada (parecia registro já lançado, e ninguém lança uma lacuna de 8h de uma vez).
+- **Faixa do dia** (T7, `retroactive/RetroactiveDayStrip`), acima da lista: a jornada (`workdayStart`–`workdayEnd`, ampliada até a hora cheia para caber registro fora dela) com os apontamentos como blocos na cor do projeto e as **lacunas** ≥ 15 min (`MIN_GAP_SECONDS`, fixo) hachuradas. A lacuna entre dois apontamentos conta mesmo fora da jornada; a jornada só limita as pontas. Hoje, o depois de agora fica esmaecido e nunca é lacuna.
+  - **Clique** numa lacuna seleciona ela inteira; **arrastar dentro dela** escolhe um trecho em passos de 15 min, preso às bordas da lacuna (a borda vence a grade). Começar num bloco não faz nada. Soltar preenche Início/Fim/Duração, reabre a coluna recolhida, mantém a aba e foca o nome. Lacuna recebe Tab; Enter/Espaço a seleciona inteira.
+  - A faixa **espelha o formulário**: o Início–Fim atual é a banda de seleção, então editar os campos ou o Adicionar da cadeia a move.
+  - A matemática é pura e testada em `domain/usecases/tasks/DayTimeline.ts` e `DayStrip.ts`; o ponteiro, em `useDayStripDrag` (pointer events com captura, não DnD do HTML5).
+- **Início sugerido ao abrir um dia** (`suggestFirstStart`): hoje é agora; dia passado é o fim do último apontamento, ou o início da jornada se vazio. Só na **troca** de dia — a cadeia do Adicionar e o deeplink de lançamento (`claimStart`) vencem a sugestão.
+- **Aviso de sobreposição** abaixo de Início/Fim, nas duas abas: "Sobrepõe Nome (09:00–10:00)" ou "Sobrepõe N apontamentos". Não bloqueia; encostar não é sobrepor.
 - **A lista "Planejadas para este dia" é redimensionável na vertical** (`anchor: "top"`), pelo divisor que substituiu o `border-b` da seção. O valor gravado (`retroactivePlannedHeight`, padrão 144 px — o antigo `max-h-36`) é **teto, não altura**: com duas planejadas a seção continua encolhendo até o conteúdo, e altura fixa deixaria espaço vazio todo dia.
 
 > **O teto do arraste é o conteúdo medido**, não o limite duro de 480 px. Passado o fim da lista
@@ -40,6 +46,6 @@
     confirmação e **se desfaz** (toast com Desfazer e `Ctrl+Z`), a linha e o lote pelo mesmo
     `removeWithUndo`. Ver `docs-internal/specs/acoes-da-linha-planejada.md` (G5).
   - **Seleção múltipla** pela barra "Selecionar tarefas", acima da lista: excluir em massa e **Mover para workspace**, este só com mais de um workspace (`MoveToWorkspaceModal`, o mesmo do Histórico e das entradas de hoje). O mover estava nas outras duas listas de tarefas e faltava só aqui — a barra idêntica à do Histórico fazia a ausência parecer feature desativada.
-- **Total do dia:** Exibido no header quando há tarefas.
+- **Total do dia contra a meta:** o header mostra "6h30 de 8h" (`formatDurationShort` + `dailyGoalHours`), sempre, inclusive "0m de 8h".
 
 ---

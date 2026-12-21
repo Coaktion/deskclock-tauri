@@ -121,3 +121,49 @@ export function NumberInputWithCommit({
 
   return label ? <Field label={label}>{field}</Field> : field;
 }
+
+/**
+ * Hora "HH:MM" que só grava ao perder o foco, como o `NumberInputWithCommit`. O
+ * que `accept` recusa volta ao valor gravado — a jornada não pode terminar antes
+ * de começar, e gravar meio caminho deixaria as lacunas do Lançamento Manual sem
+ * pontas por um instante.
+ */
+export function TimeInputWithCommit({
+  label,
+  committed,
+  accept,
+  onCommit,
+}: {
+  label: string;
+  committed: string;
+  accept: (v: string) => boolean;
+  onCommit: (v: string) => void;
+}) {
+  const [input, setInput] = useState(committed);
+
+  useEffect(() => {
+    setInput(committed);
+  }, [committed]);
+
+  function handleBlur() {
+    if (input === committed) return;
+    if (!accept(input)) {
+      setInput(committed);
+      return;
+    }
+    onCommit(input);
+  }
+
+  return (
+    <Field label={label}>
+      <Input
+        type="time"
+        variant="bare"
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        onBlur={handleBlur}
+        className="w-full font-mono tabular-nums"
+      />
+    </Field>
+  );
+}

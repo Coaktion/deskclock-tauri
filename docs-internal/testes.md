@@ -40,6 +40,13 @@ O projeto adota testes **unitários** com Vitest, focados nas camadas testáveis
 - Renderização de componentes React — decisão de custo, não de ferramenta: a asserção é sobre
   markup, que muda a cada ajuste visual. Se a lógica valer teste, ela sai do componente e vira
   hook ou use case.
+  > **Exceção de 2026-12-20: `RetroactiveDayStrip`.** A primeira versão da T7 derrubou a tela
+  > inteira no primeiro render (`RangeError: Invalid Date` com o dia ainda não carregado, data
+  > `""`), e nenhum teste renderizava a tela. O teste afirma contrato, não markup: não desenha
+  > nada com data vazia, o nome acessível da lacuna e que clique/Enter entregam a lacuna inteira.
+  > O arraste não passa por ele: a matemática do encaixe está em `DayStrip.test.ts` e o gesto em
+  > `useDayStripDrag.test.tsx`, com o retângulo da faixa simulado (o jsdom não tem layout nem
+  > `PointerEvent`).
 - `GoogleCalendarImporter` / `GoogleSheetsTaskSender` — dependem de `fetch` externo
 - Contexts React acoplados ao runtime Tauri (`RunningTaskContext`)
 

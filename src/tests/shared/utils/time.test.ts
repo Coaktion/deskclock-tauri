@@ -3,6 +3,7 @@ import {
   formatHHMMSS,
   formatDurationCompact,
   formatWeekTotal,
+  formatDurationShort,
   parseDurationInput,
   computeDurationHHMM,
   computeEndHHMM,
@@ -49,6 +50,13 @@ describe("formatWeekTotal", () => {
     expect(formatWeekTotal(32700)).toBe("9h05"));
   it("passa das 99h sem quebrar", () => expect(formatWeekTotal(468000)).toBe("130h00"));
   it("formata 0 segundos", () => expect(formatWeekTotal(0)).toBe("0h00"));
+});
+
+describe("formatDurationShort", () => {
+  it("hora e minuto", () => expect(formatDurationShort(5400)).toBe("1h30"));
+  it("hora cheia sem minutos", () => expect(formatDurationShort(7200)).toBe("2h"));
+  it("menos de uma hora só em minutos", () => expect(formatDurationShort(2700)).toBe("45m"));
+  it("zero", () => expect(formatDurationShort(0)).toBe("0m"));
 });
 
 describe("parseDurationInput", () => {

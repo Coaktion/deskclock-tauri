@@ -15,6 +15,8 @@ export function makeSettingsDoubles(initial: Partial<AppConfig> = {}) {
     roundingTolerance: 0,
     dailyGoalHours: 8,
     weeklyGoalHours: 40,
+    workdayStart: "09:00",
+    workdayEnd: "18:00",
     weekStartsOn: 1,
     showWeekend: false,
     overlayOpacity: 100,

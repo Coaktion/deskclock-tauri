@@ -37,6 +37,20 @@ export function formatWeekTotal(totalSeconds: number): string {
   return `${h}h${String(m).padStart(2, "0")}`;
 }
 
+/**
+ * Duração curta como o tom da UI a escreve: `1h30`, `2h`, `45m`. É a de uma
+ * lacuna e a do total do dia contra a meta — o `formatDurationCompact` carrega o
+ * `m` depois da hora (`1h30m`), e o `formatWeekTotal` escreve `0h45` para o que
+ * não chega a uma hora.
+ */
+export function formatDurationShort(totalSeconds: number): string {
+  const s = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h === 0) return `${m}m`;
+  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, "0")}`;
+}
+
 export function formatTimeOfDay(isoString: string): string {
   const d = new Date(isoString);
   return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false });

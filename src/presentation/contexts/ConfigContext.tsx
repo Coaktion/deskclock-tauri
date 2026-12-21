@@ -7,6 +7,7 @@ import {
   DEFAULT_RETROACTIVE_ENTRY_MODE,
   DEFAULT_SHOW_WEEKEND,
   DEFAULT_WEEK_START,
+  DEFAULT_WORKDAY,
 } from "@shared/types/appConfig";
 import type {
   AppConfig,
@@ -87,6 +88,8 @@ const DEFAULTS: AppConfig = {
   localApiPort: 27420,
   dailyGoalHours: 8,
   weeklyGoalHours: 40,
+  workdayStart: DEFAULT_WORKDAY.start,
+  workdayEnd: DEFAULT_WORKDAY.end,
   // Segunda é o padrão porque era o comportamento fixo até aqui: quem atualiza
   // não vê a semana do totalizador mudar de lugar sozinha.
   weekStartsOn: DEFAULT_WEEK_START,

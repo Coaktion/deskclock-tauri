@@ -55,11 +55,24 @@ describe("settings.* — Geral", () => {
     [{ weekStartsOn: 1 }, "weekStartsOn deve ser um de: monday, sunday."],
     [{ startOnBoot: "sim" }, "startOnBoot deve ser true ou false."],
     [{ userName: null }, "userName não aceita null; omita para manter."],
+    [{ workdayStart: "9:00" }, 'workdayStart deve ser uma hora "HH:MM" de 24h (ex.: "09:00").'],
+    [{ workdayEnd: "24:00" }, 'workdayEnd deve ser uma hora "HH:MM" de 24h (ex.: "09:00").'],
+    [{ workdayStart: "18:00", workdayEnd: "09:00" }, "O fim da jornada deve ser depois do início."],
+    // Só o fim, contra o início já gravado (09:00).
+    [{ workdayEnd: "08:00" }, "O fim da jornada deve ser depois do início."],
   ])("recusa %j com 400 sem gravar", async (body, error) => {
     const { call, config } = setup();
     const result = await call("settings.updateGeneral", body);
     expect(result).toEqual({ status: 400, body: { error } });
     expect(config.set).not.toHaveBeenCalled();
+  });
+
+  it("grava a jornada e a devolve no grupo", async () => {
+    const { call, values } = setup();
+    const result = await call("settings.updateGeneral", { workdayStart: "08:30" });
+    expect(result.status).toBe(200);
+    expect(values.workdayStart).toBe("08:30");
+    expect(result.body).toMatchObject({ workdayStart: "08:30", workdayEnd: "18:00" });
   });
 
   it("recusa slot fora da tela", async () => {

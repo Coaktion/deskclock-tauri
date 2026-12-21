@@ -20,6 +20,7 @@ interface RetroactiveEntryFormProps {
   customFields: CustomField[];
   mode: RetroactiveEntryMode;
   onModeChange: (mode: RetroactiveEntryMode) => void;
+  overlapWarning?: string | null;
 }
 
 const MODE_OPTIONS = [
@@ -51,6 +52,7 @@ export function RetroactiveEntryForm({
   customFields,
   mode,
   onModeChange,
+  overlapWarning,
 }: RetroactiveEntryFormProps) {
   const textEntry = useRetroactiveTextEntry(form);
   const submit = (overrideEndHHMM?: string) =>
@@ -77,7 +79,7 @@ export function RetroactiveEntryForm({
         />
       )}
 
-      <RetroactiveTimeFields form={form} onSubmit={submit} />
+      <RetroactiveTimeFields form={form} onSubmit={submit} overlapWarning={overlapWarning} />
 
       {form.error && <p className="text-xs text-danger">{form.error}</p>}
 
@@ -92,7 +94,7 @@ export function RetroactiveEntryForm({
   );
 }
 
-type WhatFieldsProps = Omit<RetroactiveEntryFormProps, "mode" | "onModeChange">;
+type WhatFieldsProps = Omit<RetroactiveEntryFormProps, "mode" | "onModeChange" | "overlapWarning">;
 
 /** O "quê" da aba Formulário: nome, projeto, categoria com billable e campos personalizados. */
 function WhatFields({ form, projects, categories, customFields }: WhatFieldsProps) {

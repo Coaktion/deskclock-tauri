@@ -61,6 +61,9 @@ export const DEFAULT_WEEK_START: WeekStart = 1;
 /** Desligado — o planejamento é de dias úteis para quase todo mundo. */
 export const DEFAULT_SHOW_WEEKEND = false;
 
+/** A jornada de quem nunca a configurou: horário comercial. */
+export const DEFAULT_WORKDAY = { start: "09:00", end: "18:00" } as const;
+
 /**
  * Aba da coluna de entrada do Lançamento Manual: os campos um a um, ou o texto
  * curto que a IA interpreta (`docs-internal/specs/iniciar-tarefa-por-texto.md`).
@@ -205,6 +208,13 @@ export interface AppConfig extends IntegrationWorkspaceConfig {
   // Jornada
   dailyGoalHours: number;
   weeklyGoalHours: number;
+  /**
+   * Início e fim da jornada, "HH:MM" 24h. Delimitam as lacunas do Lançamento
+   * Manual antes do primeiro e depois do último apontamento, e são o início
+   * sugerido num dia passado vazio.
+   */
+  workdayStart: string;
+  workdayEnd: string;
   weekStartsOn: WeekStart;
   /**
    * Sábado e domingo aparecem no planejamento e em toda lista que hoje oferece

@@ -167,16 +167,8 @@ export function useRetroactiveForm({
     setSaving(false);
 
     // Encadeia: próximo início = fim anterior, mantém mesma duração
-    const nextStart = isoToHHMM(endISO);
-    const nextEnd = computeEndHHMM(nextStart, durationSeconds);
-    const h = Math.floor(durationSeconds / 3600);
-    const m = Math.floor((durationSeconds % 3600) / 60);
     setName("");
-    setStartTime(nextStart);
-    setEndTime(nextEnd);
-    prevStart.current = nextStart;
-    prevEnd.current = nextEnd;
-    setDurationInput(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+    fillInterval(isoToHHMM(endISO), durationSeconds);
     nameRef.current?.focus();
     await onTaskAdded();
     return true;
@@ -229,16 +221,23 @@ export function useRetroactiveForm({
     setSelectedCategoryId(null);
   }
 
-  function advanceChainStart(newStartHHMM: string) {
-    const durSecs = parseDurationInput(durationInput) ?? DEFAULT_DURATION_SECS;
-    const newEnd = computeEndHHMM(newStartHHMM, durSecs);
+  /**
+   * Início, fim e duração de uma vez — os três campos e os valores de reserva.
+   * É também como o trecho escolhido na faixa do dia entra no formulário.
+   */
+  function fillInterval(startHHMM: string, durSecs: number) {
+    const end = computeEndHHMM(startHHMM, durSecs);
     const h = Math.floor(durSecs / 3600);
     const m = Math.floor((durSecs % 3600) / 60);
-    setStartTime(newStartHHMM);
-    setEndTime(newEnd);
-    prevStart.current = newStartHHMM;
-    prevEnd.current = newEnd;
+    setStartTime(startHHMM);
+    setEndTime(end);
+    prevStart.current = startHHMM;
+    prevEnd.current = end;
     setDurationInput(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`);
+  }
+
+  function advanceChainStart(newStartHHMM: string) {
+    fillInterval(newStartHHMM, parseDurationInput(durationInput) ?? DEFAULT_DURATION_SECS);
   }
 
   return {
@@ -274,5 +273,6 @@ export function useRetroactiveForm({
     prefill,
     applyInterpretation,
     advanceChainStart,
+    fillInterval,
   };
 }

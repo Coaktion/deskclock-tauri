@@ -5,16 +5,12 @@ import { getTasksForDate } from "@domain/usecases/tasks/GetTasksForDate";
 import { setGroupBillable } from "@domain/usecases/tasks/SetGroupBillable";
 import { launchPlannedTaskRetroactively } from "@domain/usecases/tasks/LaunchPlannedTaskRetroactively";
 import { CollapsibleFormColumn } from "@presentation/components/CollapsibleFormColumn";
-import { DayEntryRow } from "@presentation/components/DayEntryRow";
 import { ResizeHandle } from "@presentation/components/ResizeHandle";
 import { RetroactiveEntryForm } from "@presentation/components/RetroactiveEntryForm";
-import {
-  Button,
-  DatePickerInput,
-  IconButton,
-  PageHeader,
-  SectionCard,
-} from "@presentation/components/ui";
+import { RetroactiveDayList } from "@presentation/components/retroactive/RetroactiveDayList";
+import { RetroactiveDayStrip } from "@presentation/components/retroactive/RetroactiveDayStrip";
+import { DatePickerInput, IconButton, PageHeader, SectionCard } from "@presentation/components/ui";
+import { useAppConfig } from "@presentation/contexts/ConfigContext";
 import { useRepositories } from "@presentation/contexts/RepositoriesContext";
 import { useActiveWorkspaceId, useWorkspaces } from "@presentation/contexts/WorkspaceContext";
 import { useCategories } from "@presentation/hooks/useCategories";
@@ -23,6 +19,7 @@ import { usePersistedFlag } from "@presentation/hooks/usePersistedFlag";
 import { useProjects } from "@presentation/hooks/useProjects";
 import { useResizablePanel } from "@presentation/hooks/useResizablePanel";
 import { useRetroactiveEntryMode } from "@presentation/hooks/useRetroactiveEntryMode";
+import { useRetroactiveDayTimeline } from "@presentation/hooks/useRetroactiveDayTimeline";
 import { useRetroactiveForm } from "@presentation/hooks/useRetroactiveForm";
 import { useTaskUndo } from "@presentation/hooks/useTaskUndo";
 import { useTour } from "@presentation/hooks/useTour";
@@ -31,7 +28,7 @@ import { MoveToWorkspaceModal } from "@presentation/modals/MoveToWorkspaceModal"
 import { OVERLAY_EVENTS } from "@shared/types/overlayEvents";
 import { getProjectColor } from "@shared/utils/projectColor";
 import { notifyTasksChanged } from "@shared/utils/taskSync";
-import { addDaysISO, formatHHMMSS, todayISO } from "@shared/utils/time";
+import { addDaysISO, formatDurationShort, todayISO } from "@shared/utils/time";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { ChevronLeft, ChevronRight, ListChecks, Play } from "lucide-react";
@@ -52,9 +49,13 @@ export function RetroactivePage() {
   const today = todayISO();
   const { projects } = useProjects();
   const { categories } = useCategories();
+  const config = useAppConfig();
 
   const [selectedDate, setSelectedDate] = useState(today);
-  const [tasks, setTasks] = useState<Task[]>([]);
+  // O dia junto da lista: a sugestão de início só vale quando a lista que chegou
+  // é a do dia selecionado, e não a do anterior ainda na tela.
+  const [day, setDay] = useState<{ date: string; tasks: Task[] }>({ date: "", tasks: [] });
+  const tasks = day.tasks;
   const [plannedTasks, setPlannedTasks] = useState<PlannedTask[]>([]);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -81,8 +82,7 @@ export function RetroactivePage() {
   // para outro. `workspaceId` nas dependências é o que faz a troca recarregar.
   const loadTasks = useCallback(async () => {
     const all = await getTasksForDate(taskRepo, selectedDate, workspaceId);
-    const completed = all.filter((t) => t.status === "completed");
-    setTasks([...completed].sort((a, b) => b.startTime.localeCompare(a.startTime)));
+    setDay({ date: selectedDate, tasks: all.filter((t) => t.status === "completed") });
   }, [taskRepo, selectedDate, workspaceId]);
 
   const loadPlannedTasks = useCallback(async () => {
@@ -125,6 +125,13 @@ export function RetroactivePage() {
     },
   });
 
+  const timeline = useRetroactiveDayTimeline({
+    tasks,
+    tasksDate: day.date,
+    selectedDate,
+    form,
+  });
+
   useEffect(() => {
     void loadTasks();
     void loadPlannedTasks();
@@ -149,6 +156,11 @@ export function RetroactivePage() {
     };
   }, [loadTasks, loadPlannedTasks]);
 
+  // O listener do deeplink é registrado uma vez; sem o ref, ele leria para
+  // sempre o dia de quando a tela abriu.
+  const selectedDateRef = useRef(selectedDate);
+  selectedDateRef.current = selectedDate;
+
   useEffect(() => {
     type Prefill = {
       date?: string | null;
@@ -166,6 +178,8 @@ export function RetroactivePage() {
       // Os campos que o deeplink preenche só existem na aba Formulário.
       entryMode.setMode("form");
       if (p.date) setSelectedDate(p.date);
+      // O horário do link vence o início sugerido para o dia que ele abre.
+      if (p.start || p.end) timeline.claimStart(p.date ?? selectedDateRef.current);
       if (p.name != null) form.setName(p.name);
       if (p.projectName != null) form.setProjectName(p.projectName);
       if (p.categoryName != null) form.setCategoryName(p.categoryName);
@@ -267,6 +281,14 @@ export function RetroactivePage() {
     await afterLaunch(lastEnd || null);
   }
 
+  // A faixa do dia traz o "quando"; a aba fica onde está, porque os horários são
+  // os mesmos no Formulário e na IA. O foco espera a coluna recolhida remontar.
+  function fillInterval(startHHMM: string, durationSeconds: number) {
+    formColumn.set(false);
+    form.fillInterval(startHHMM, durationSeconds);
+    setTimeout(() => form.nameRef.current?.focus(), 0);
+  }
+
   function toggleSelectTask(id: string) {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -297,6 +319,7 @@ export function RetroactivePage() {
   }, [hasSeenTour]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const totalSeconds = tasks.reduce((acc, t) => acc + (t.durationSeconds ?? 0), 0);
+  const dailyGoalHours = config.get("dailyGoalHours");
 
   // O aviso do lote descreve a lista de um dia — trocar de dia o deixaria falando
   // de tarefas que saíram da tela, como a mensagem do envio manual (§5.7).
@@ -337,11 +360,9 @@ export function RetroactivePage() {
           </div>
         }
         actions={
-          totalSeconds > 0 ? (
-            <span className="text-xs text-fg-muted font-mono tabular-nums">
-              {formatHHMMSS(totalSeconds)} total
-            </span>
-          ) : undefined
+          <span className="text-xs text-fg-muted font-mono tabular-nums">
+            {formatDurationShort(totalSeconds)} de {dailyGoalHours}h
+          </span>
         }
       />
 
@@ -362,6 +383,7 @@ export function RetroactivePage() {
             customFields={activeFields}
             mode={entryMode.mode}
             onModeChange={entryMode.setMode}
+            overlapWarning={timeline.overlapWarning}
           />
         </CollapsibleFormColumn>
 
@@ -466,91 +488,25 @@ export function RetroactivePage() {
             </div>
           )}
 
+          <RetroactiveDayStrip {...timeline.strip} projects={projects} onSelect={fillInterval} />
+
           {/* Lista de tarefas */}
           <div data-tour="retroactive-task-list" className="flex-1 min-h-0 flex flex-col">
-            <SectionCard
-              title="Apontamentos do dia"
-              // O cartão acompanha o conteúdo **até** o fim do espaço, e daí em
-              // diante rola. É o `flex: 0 1 auto` padrão com `min-h-0`: sem ele
-              // o item de flex não encolhe abaixo do próprio conteúdo, e a
-              // casca — que tem `overflow-hidden` — recortava a lista em
-              // silêncio, sem barra, escondendo justamente o apontamento
-              // recém-lançado. `flex-1` resolveria a rolagem e cobraria o
-              // contrário: o cartão esticado até o rodapé num dia de duas
-              // linhas. Quem rola é o corpo, com o cabeçalho e a barra de
-              // seleção sempre à vista.
-              className="min-h-0 flex flex-col"
-              bodyClassName="min-h-0 overflow-y-auto"
-              action={
-                tasks.length > 0 && (
-                  <div className="shrink-0 flex items-center justify-end gap-3">
-                    {selectMode ? (
-                      <>
-                        <Button
-                          variant="ghost"
-                          onClick={() => {
-                            const allSelected = selectedIds.size >= tasks.length;
-                            setSelectedIds(
-                              allSelected ? new Set() : new Set(tasks.map((t) => t.id))
-                            );
-                          }}
-                        >
-                          {selectedIds.size >= tasks.length
-                            ? "Desmarcar todas"
-                            : "Selecionar todas"}
-                        </Button>
-                        {workspaces.length > 1 && (
-                          <Button
-                            variant="ghost"
-                            onClick={() =>
-                              setMovingTasks(tasks.filter((t) => selectedIds.has(t.id)))
-                            }
-                            disabled={selectedIds.size === 0}
-                          >
-                            Mover para workspace
-                          </Button>
-                        )}
-                        <Button
-                          variant="danger"
-                          onClick={() => void handleBulkDelete()}
-                          disabled={selectedIds.size === 0}
-                        >
-                          Excluir{selectedIds.size > 0 ? ` (${selectedIds.size})` : ""}
-                        </Button>
-                        <Button variant="ghost" onClick={exitSelectMode}>
-                          Cancelar
-                        </Button>
-                      </>
-                    ) : (
-                      <Button variant="ghost" size="sm" onClick={() => setSelectMode(true)}>
-                        Selecionar tarefas
-                      </Button>
-                    )}
-                  </div>
-                )
-              }
-            >
-              {tasks.length === 0 ? (
-                <p className="text-center text-fg-muted text-sm py-10">
-                  Nenhuma entrada para este dia
-                </p>
-              ) : (
-                tasks.map((t) => (
-                  <DayEntryRow
-                    key={t.id}
-                    task={t}
-                    projects={projects}
-                    categories={categories}
-                    onEdit={setEditingTask}
-                    onDelete={(task) => void handleDelete(task.id)}
-                    onToggleBillable={handleToggleBillable}
-                    selectMode={selectMode}
-                    selected={selectedIds.has(t.id)}
-                    onToggleSelect={toggleSelectTask}
-                  />
-                ))
-              )}
-            </SectionCard>
+            <RetroactiveDayList
+              tasks={timeline.entries}
+              projects={projects}
+              categories={categories}
+              selectMode={selectMode}
+              selectedIds={selectedIds}
+              onSelectModeChange={(on) => (on ? setSelectMode(true) : exitSelectMode())}
+              onToggleSelect={toggleSelectTask}
+              onSelectAll={(ids) => setSelectedIds(new Set(ids))}
+              onMove={workspaces.length > 1 ? setMovingTasks : undefined}
+              onBulkDelete={() => void handleBulkDelete()}
+              onEdit={setEditingTask}
+              onDelete={(task) => void handleDelete(task.id)}
+              onToggleBillable={handleToggleBillable}
+            />
           </div>
         </div>
       </div>

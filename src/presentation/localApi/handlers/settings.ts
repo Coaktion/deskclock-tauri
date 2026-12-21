@@ -3,7 +3,9 @@ import {
   OVERLAY_OPACITY_RANGE,
   ROUNDING_TOLERANCE_OPTIONS,
   WEEKLY_GOAL_RANGE,
+  isHHMM,
   isRoundingSlot,
+  workdayRangeError,
 } from "@domain/usecases/settings/settingsRules";
 import {
   SHORTCUTS,
@@ -36,6 +38,9 @@ const roundingSlots: Validator = (value, key) =>
     ? null
     : `${key} deve ser uma lista de slots em minutos, múltiplos de 5 até 60 (lista vazia = nenhum).`;
 
+const hhmm: Validator = (value, key) =>
+  isHHMM(value) ? null : `${key} deve ser uma hora "HH:MM" de 24h (ex.: "09:00").`;
+
 const GENERAL_RULES: Record<keyof GeneralSettings, Validator> = {
   userName: text,
   startOnBoot: boolean,
@@ -47,6 +52,8 @@ const GENERAL_RULES: Record<keyof GeneralSettings, Validator> = {
   roundingTolerance: oneOf(ROUNDING_TOLERANCE_OPTIONS),
   dailyGoalHours: integerIn(DAILY_GOAL_RANGE, " horas"),
   weeklyGoalHours: integerIn(WEEKLY_GOAL_RANGE, " horas"),
+  workdayStart: hhmm,
+  workdayEnd: hhmm,
   weekStartsOn: oneOf(["monday", "sunday"]),
   showWeekend: boolean,
 };
@@ -78,6 +85,16 @@ export const getGeneralSettings: LocalApiHandler = async (deps) => ({
 
 export const updateGeneralSettings: LocalApiHandler = async (deps, params) => {
   const patch = parsePatch<GeneralSettings>(params.body, GENERAL_RULES, "Geral");
+  // A jornada se valida contra o que fica gravado: mudar só o fim tem de
+  // respeitar o início que já está lá.
+  if (patch.workdayStart !== undefined || patch.workdayEnd !== undefined) {
+    const current = await deps.settings.general();
+    const error = workdayRangeError(
+      patch.workdayStart ?? current.workdayStart,
+      patch.workdayEnd ?? current.workdayEnd
+    );
+    if (error) throw new DomainError(error);
+  }
   return { status: 200, body: await deps.settings.updateGeneral(patch) };
 };
 

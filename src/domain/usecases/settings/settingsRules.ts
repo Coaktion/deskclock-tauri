@@ -15,6 +15,21 @@ export interface NumberRange {
 export const DAILY_GOAL_RANGE: NumberRange = { min: 1, max: 24 };
 export const WEEKLY_GOAL_RANGE: NumberRange = { min: 1, max: 168 };
 
+/** "HH:MM" em 24h — a forma que o campo de hora da tela grava. */
+export function isHHMM(value: unknown): value is string {
+  return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+/**
+ * A jornada que a tela e a API recusam: o fim precisa vir depois do início. A
+ * jornada que vira a meia-noite fica de fora de propósito — as lacunas do
+ * Lançamento Manual são do dia selecionado, e uma jornada que termina no dia
+ * seguinte não teria onde delimitá-las.
+ */
+export function workdayRangeError(start: string, end: string): string | null {
+  return end > start ? null : "O fim da jornada deve ser depois do início.";
+}
+
 /** "Opacidade em repouso" da aba Overlay, em %. */
 export const OVERLAY_OPACITY_RANGE: NumberRange = { min: 20, max: 100 };
 

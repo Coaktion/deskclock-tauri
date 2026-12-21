@@ -44,6 +44,9 @@ export interface GeneralSettings {
   roundingTolerance: number;
   dailyGoalHours: number;
   weeklyGoalHours: number;
+  /** "HH:MM" 24h; o fim vem depois do início. */
+  workdayStart: string;
+  workdayEnd: string;
   weekStartsOn: WeekStartName;
   showWeekend: boolean;
 }
@@ -92,6 +95,8 @@ const PLAIN_GENERAL_KEYS = [
   "roundingTolerance",
   "dailyGoalHours",
   "weeklyGoalHours",
+  "workdayStart",
+  "workdayEnd",
 ] as const;
 
 export function buildSettingsPort(config: SettingsConfig, system: SettingsSystem): SettingsPort {
@@ -115,6 +120,8 @@ export function buildSettingsPort(config: SettingsConfig, system: SettingsSystem
       roundingTolerance: config.get("roundingTolerance"),
       dailyGoalHours: config.get("dailyGoalHours"),
       weeklyGoalHours: config.get("weeklyGoalHours"),
+      workdayStart: config.get("workdayStart"),
+      workdayEnd: config.get("workdayEnd"),
       weekStartsOn: weekStartsOn === 0 ? "sunday" : "monday",
       showWeekend: config.get("showWeekend"),
     };

@@ -1,10 +1,16 @@
 import { Field, Input } from "@presentation/components/ui";
+import { AlertTriangle } from "lucide-react";
 import type { useRetroactiveForm } from "@presentation/hooks/useRetroactiveForm";
 
 interface RetroactiveTimeFieldsProps {
   form: ReturnType<typeof useRetroactiveForm>;
   /** O submit da aba em uso — o formulário lança, a IA analisa ou confirma. */
   onSubmit: (overrideEndHHMM?: string) => void;
+  /**
+   * O intervalo cruza um apontamento do dia. Só avisa: sobrepor pode ser de
+   * propósito (a reunião dentro do bloco de foco), então o Adicionar não trava.
+   */
+  overlapWarning?: string | null;
 }
 
 /**
@@ -12,7 +18,11 @@ interface RetroactiveTimeFieldsProps {
  * não lê horário do texto (decisão (b) de `iniciar-tarefa-por-texto.md`), então
  * o "quando" fica nestes campos e só o "quê" muda de forma.
  */
-export function RetroactiveTimeFields({ form, onSubmit }: RetroactiveTimeFieldsProps) {
+export function RetroactiveTimeFields({
+  form,
+  onSubmit,
+  overlapWarning,
+}: RetroactiveTimeFieldsProps) {
   return (
     <>
       <Field label="Duração" htmlFor="retro-duration" boxClassName="flex items-center">
@@ -73,6 +83,13 @@ export function RetroactiveTimeFields({ form, onSubmit }: RetroactiveTimeFieldsP
           />
         </Field>
       </div>
+
+      {overlapWarning && (
+        <p role="status" className="flex items-start gap-1.5 text-xs text-warning">
+          <AlertTriangle size={14} className="shrink-0" aria-hidden />
+          <span className="min-w-0">{overlapWarning}</span>
+        </p>
+      )}
     </>
   );
 }
