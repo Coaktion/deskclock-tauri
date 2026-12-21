@@ -1558,6 +1558,24 @@ pub struct UpdateGeneralSettingsArgs {
     /// only the end is passed).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workday_end: Option<String>,
+    /// Workday days, 0 (Sunday) to 6 (Saturday), no repeats, at least one. The
+    /// whole list, not a diff. Outside them there is no "nothing running" reminder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workday_days: Option<Vec<u32>>,
+    /// OS notification when the current segment of a task has been running longer
+    /// than longTimerReminderHours (once per episode, any time of day).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub long_timer_reminder_enabled: Option<bool>,
+    /// Long-timer threshold in whole hours, 1 to 12.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub long_timer_reminder_hours: Option<u32>,
+    /// OS notification when, inside the workday (days and start-end), nothing has
+    /// been running for idleReminderMinutes; a paused task counts as nothing running.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idle_reminder_enabled: Option<bool>,
+    /// Idle threshold in whole minutes, 5 to 240.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idle_reminder_minutes: Option<u32>,
     /// First day of the week, for the whole app (weekly totals, period shortcuts,
     /// Planning, calendar).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -3660,8 +3678,10 @@ impl DeskClockMcp {
         name = "get_general_settings",
         description = "Read DeskClock's general settings (Settings > General): your name, start \
             with the computer, hide on focus loss, integrations rail, discard tasks under 1 \
-            minute, duration rounding (enabled, slots, tolerance), daily and weekly goals, first \
-            day of the week and whether the weekend is shown.",
+            minute, duration rounding (enabled, slots, tolerance), daily and weekly goals, workday \
+            (start, end, days), the forgetfulness reminders (long-running timer and nothing \
+            running in the workday: enabled and threshold), first day of the week and whether \
+            the weekend is shown.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn get_general_settings(&self) -> CallToolResult {
@@ -3675,7 +3695,8 @@ impl DeskClockMcp {
             screen: startOnBoot registers or removes the app from the OS startup; weekStartsOn \
             and showWeekend update every open window. Values the screen does not offer (goals \
             out of range, a slot that is not a multiple of 5 up to 60, another tolerance, a \
-            workday end not after its start) are an error. Returns the whole group as it is now.",
+            workday end not after its start, an empty or invalid list of workday days, a \
+            reminder threshold out of range) are an error. Returns the whole group as it is now.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

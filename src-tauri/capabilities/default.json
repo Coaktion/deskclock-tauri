@@ -64,6 +64,7 @@
     "allow-get-pending-shared-task",
     "allow-open-deep-link",
     "allow-log-frontend",
+    "allow-show-notification",
     "allow-backup-db-to-drive"
   ]
 }

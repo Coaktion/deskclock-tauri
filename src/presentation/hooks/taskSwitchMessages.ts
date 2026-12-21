@@ -1,6 +1,7 @@
 import type { Task } from "@domain/entities/Task";
 
-function label(task: Task): string {
+/** O nome da tarefa como as mensagens o escrevem, com o rótulo da tarefa sem nome. */
+export function taskLabel(task: Pick<Task, "name">): string {
   return task.name?.trim() || "Sem nome";
 }
 
@@ -20,7 +21,7 @@ export function switchedMessage(
   discarded: "task" | "segment" | null = null
 ): string {
   const notes = [...(discarded ? [DISCARDED_NOTE[discarded]] : []), ...problems];
-  const base = `Trocado de ${label(from)} para ${label(to)}`;
+  const base = `Trocado de ${taskLabel(from)} para ${taskLabel(to)}`;
   return notes.length > 0 ? `${base}. ${notes.join(" ")}` : base;
 }
 

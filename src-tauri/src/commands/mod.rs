@@ -17,7 +17,7 @@ pub use oauth::start_oauth_server;
 pub use shortcuts::{toggle_overlay, update_shortcuts};
 pub use system::{
     get_display_server, get_platform, log_frontend, open_in_browser, open_in_file_manager,
-    save_file,
+    save_file, show_notification,
 };
 pub use tray::{update_tray_icon, update_tray_tooltip};
 pub use updater::{check_for_update, download_and_install_update, relaunch_app};

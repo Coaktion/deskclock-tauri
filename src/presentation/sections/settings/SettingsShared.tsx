@@ -167,3 +167,32 @@ export function TimeInputWithCommit({
     </Field>
   );
 }
+
+/** Escolha dentro de um grupo — retangular, ao contrário da pílula de filtro. */
+export function ChoiceChip({
+  active,
+  onClick,
+  title,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  title?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-pressed={active}
+      onClick={onClick}
+      className={`px-2.5 py-1 rounded-chip text-sm font-medium border transition-colors ${
+        active
+          ? "bg-accent/10 border-accent/40 text-accent-text"
+          : "bg-raised border-border text-fg-muted hover:border-fg-muted hover:text-fg"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

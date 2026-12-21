@@ -169,6 +169,22 @@ rodando" dentro da jornada; um aviso por episódio, limites configuráveis, desl
 **Decisão em aberto (D8):** a jornada (início/fim, dias) entra em Configurações? Valores padrão?
 Notificação do SO ou toast do app?
 
+**Decidido (2026-12-21):** D8 = **notificação do SO** (entra o `tauri-plugin-notification`, oficial
+do Tauri — aparece com a janela na bandeja); **dias da jornada** em Configurações → Geral → Jornada,
+padrão **seg–sex**, com API/MCP; padrões **4h** de timer rodando e **30 min** sem nada rodando
+dentro da jornada, os dois **ligados**. Forma: os dias como chips no card Jornada; os dois avisos
+(toggle + limite) num card **Avisos** próprio, logo abaixo. Tarefa **pausada conta como nada
+rodando**. Texto com chamada para ação — título com o tempo, corpo com o que fazer:
+"Timer rodando há 4h" / "\"<nome>\" — parar ou ajustar no DeskClock."; "Nada rodando há 30m" /
+"Inicie uma tarefa ou lance o tempo no DeskClock."; "Tarefa pausada há 30m" / "\"<nome>\" —
+retomar ou parar no DeskClock.". Clicar na notificação não abre o app (o plugin não tem ação de
+clique no desktop).
+
+**Revisto no teste do Windows (2026-12-21):** o aviso de nada rodando saía na abertura do app
+(jornada já começada, nada lançado); decisão do usuário: o tempo parado **conta também da abertura
+do app** — quem abre tem M minutos antes do primeiro aviso. E a notificação não aparecia no Windows:
+ver os achados da T8 e `regras-de-negocio.md` §6.1.1.
+
 ### T9 — Planejadas atrasadas
 
 **Entrega:** data única não concluída de dias passados aparece numa seção **Atrasadas** (lista do
@@ -191,7 +207,7 @@ transporte automático. Recorrente e período não acumulam.
 | T5 Histórico: envio e pendências | pendente | —       | decisão sobre reenvio                            |
 | T6 Edição em lote                | pendente | —       | melhor depois de T5                              |
 | T7 Lançamento manual e lacunas   | feito    | cdee4a0 | D7 decidida; lacunas numa faixa do dia           |
-| T8 Rede contra esquecimento      | pendente | —       | D8 em aberto                                     |
+| T8 Rede contra esquecimento      | feito    | —       | D8 decidida; notificação pelo Rust + AUMID       |
 | T9 Planejadas atrasadas          | pendente | —       | —                                                |
 | T10 Ajustes pequenos             | pendente | —       | —                                                |
 
@@ -254,6 +270,28 @@ transporte automático. Recorrente e período não acumulam.
   try/catch (o do cancelar ganhou); o `cancelTask` do `RunningTaskContext` não tem teste direto (não
   há harness do contexto).
 
-**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T8
-(rede contra esquecimento; a jornada já existe, D8 continua em aberto quanto a dias, padrões e tipo
-de aviso) ou T10 (ajustes pequenos, sem decisão em aberto).
+**T8 (2026-12-21), achados e pendências:**
+
+- Testado pelo usuário no build do Windows e aprovado; reviewer limpo (só menores; os baratos
+  corrigidos). Regra, tique e decisões em `regras-de-negocio.md` §6.1.1; tela em
+  `telas/configuracoes.md` (dias da jornada e card Avisos).
+- **Notificação no Windows sumia calada, duas vezes.** (1) O `sendNotification` do pacote JS do
+  plugin é `new window.Notification(...)`: não devolve erro, e o notificador ainda o engolia — nada no
+  log. O envio passou para o comando Rust `show_notification`, que loga envio e falha, e o pacote npm
+  saiu. (2) Com o log dizendo "enviada", o Windows descartava: o plugin envia com o AppUserModelID
+  `com.deskclock.app`, e o atalho do Menu Iniciar instalado não tinha ID (o NSIS só grava o ID numa
+  instalação **nova**; atualização não refaz o atalho). O app registra
+  `HKCU\Software\Classes\AppUserModelId\com.deskclock.app` a cada boot
+  (`src-tauri/src/notification_aumid.rs`). Vale para todo usuário que veio de versão antiga.
+- Armadilha de versão: o npm do plugin entrou numa minor diferente do crate (2.8.1 × 2.4.0), o que o
+  `tauri dev`/`build` recusa — some com a saída do pacote npm, mas vale para plugin novo.
+- Paridade: `workdayDays`, `longTimerReminderEnabled/Hours` (1–12) e `idleReminderEnabled/Minutes`
+  (5–240) em `/settings/general` e `get/update_general_settings`.
+- Dívidas: os quatro `saveX` de `RemindersCard` repetem o padrão de `GeralTab` (estado local +
+  `config.set`) — extrair um hook num refactor à parte; erro de `config.set` nesses componentes vira
+  promise não tratada (igual ao resto das Configurações); `TauriNotifier` sem teste (só um `invoke`);
+  `show_notification` e o registro do AUMID sem teste unitário (precisam de `AppHandle`/registro do
+  Windows); `App.tsx` segue acima do limite (449 linhas, já estava).
+
+**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T10
+(ajustes pequenos, sem decisão em aberto) ou T9 (planejadas atrasadas, sem decisão em aberto).

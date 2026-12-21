@@ -4,8 +4,10 @@ import {
   isHHMM,
   isIntegerInRange,
   isRoundingSlot,
+  isWorkdayDays,
   normalizeRoundingSlots,
   toggleRoundingSlot,
+  toggleWorkdayDay,
   workdayRangeError,
 } from "@domain/usecases/settings/settingsRules";
 
@@ -48,5 +50,19 @@ describe("settingsRules", () => {
     expect(workdayRangeError("09:00", "18:00")).toBeNull();
     expect(workdayRangeError("09:00", "09:00")).not.toBeNull();
     expect(workdayRangeError("22:00", "06:00")).not.toBeNull();
+  });
+
+  it("dias da jornada: escala do Date, sem repetição, ao menos um", () => {
+    for (const ok of [[1], [0, 6], [1, 3, 5]]) expect(isWorkdayDays(ok), String(ok)).toBe(true);
+    for (const bad of [[], [7], [-1], [1, 1], [1.5], ["1"], "1,2", null]) {
+      expect(isWorkdayDays(bad), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it("alterna um dia em ordem crescente, sem desligar o último", () => {
+    expect(toggleWorkdayDay([1, 5], 3)).toEqual([1, 3, 5]);
+    expect(toggleWorkdayDay([1, 3, 5], 3)).toEqual([1, 5]);
+    const last = [2];
+    expect(toggleWorkdayDay(last, 2)).toBe(last);
   });
 });

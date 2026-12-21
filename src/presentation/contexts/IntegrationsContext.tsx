@@ -14,8 +14,10 @@ import { MondayClient } from "@infra/integrations/monday/MondayClient";
 import { OpenAiCompatClient } from "@infra/integrations/llm/OpenAiCompatClient";
 import { findLlmProvider } from "@infra/integrations/llm/providers";
 import { DriveBackupRunner } from "@infra/integrations/googledrive/DriveBackupRunner";
+import { TauriNotifier } from "@infra/system/TauriNotifier";
 import type { ICalendarImporter } from "@domain/integrations/ICalendarImporter";
 import type { IDriveBackupRunner } from "@domain/integrations/IDriveBackupRunner";
+import type { INotifier } from "@domain/integrations/INotifier";
 import type { ITaskSender } from "@domain/integrations/ITaskSender";
 import type { ITicketImporter } from "@domain/integrations/ITicketImporter";
 import type { IClockifyApi } from "@domain/integrations/IClockifyApi";
@@ -40,6 +42,8 @@ export interface IntegrationFactories {
   /** apiKey opcional → permite ConnectModal validar key não persistida. Default usa config. */
   createMondayApi(apiKey?: string): IMondayApi;
   createDriveBackupRunner(): IDriveBackupRunner;
+  /** Notificação do sistema (os avisos contra esquecimento). */
+  createNotifier(): INotifier;
   /**
    * Provedor de LLM. Os `overrides` existem pelo mesmo motivo do `apiKey` das
    * duas factories acima: o modal de conexão valida provedor, URL, chave e
@@ -85,6 +89,7 @@ export function IntegrationsProvider({
         ),
       createMondayApi: (apiKey) => new MondayClient(apiKey ?? config.get("mondayApiKey")),
       createDriveBackupRunner: () => new DriveBackupRunner(config),
+      createNotifier: () => new TauriNotifier(),
       createLlmApi: (overrides) => {
         // Os `extras` são compensação de comportamento do provedor, então saem
         // sempre do preset — nunca da config, que guarda só o que o usuário

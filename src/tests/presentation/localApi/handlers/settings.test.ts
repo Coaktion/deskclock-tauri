@@ -60,6 +60,17 @@ describe("settings.* — Geral", () => {
     [{ workdayStart: "18:00", workdayEnd: "09:00" }, "O fim da jornada deve ser depois do início."],
     // Só o fim, contra o início já gravado (09:00).
     [{ workdayEnd: "08:00" }, "O fim da jornada deve ser depois do início."],
+    [
+      { workdayDays: [] },
+      "workdayDays deve ser uma lista de dias de 0 (domingo) a 6 (sábado), sem repetição e com ao menos um.",
+    ],
+    [
+      { workdayDays: [1, 7] },
+      "workdayDays deve ser uma lista de dias de 0 (domingo) a 6 (sábado), sem repetição e com ao menos um.",
+    ],
+    [{ longTimerReminderHours: 13 }, "longTimerReminderHours deve ser um inteiro de 1 a 12 horas."],
+    [{ idleReminderMinutes: 4 }, "idleReminderMinutes deve ser um inteiro de 5 a 240 minutos."],
+    [{ idleReminderEnabled: "sim" }, "idleReminderEnabled deve ser true ou false."],
   ])("recusa %j com 400 sem gravar", async (body, error) => {
     const { call, config } = setup();
     const result = await call("settings.updateGeneral", body);
@@ -73,6 +84,24 @@ describe("settings.* — Geral", () => {
     expect(result.status).toBe(200);
     expect(values.workdayStart).toBe("08:30");
     expect(result.body).toMatchObject({ workdayStart: "08:30", workdayEnd: "18:00" });
+  });
+
+  it("grava os dias da jornada e os avisos e os devolve no grupo", async () => {
+    const { call, values } = setup();
+    const result = await call("settings.updateGeneral", {
+      workdayDays: [0, 6],
+      longTimerReminderEnabled: false,
+      idleReminderMinutes: 45,
+    });
+    expect(result.status).toBe(200);
+    expect(values.workdayDays).toEqual([0, 6]);
+    expect(result.body).toMatchObject({
+      workdayDays: [0, 6],
+      longTimerReminderEnabled: false,
+      longTimerReminderHours: 4,
+      idleReminderEnabled: true,
+      idleReminderMinutes: 45,
+    });
   });
 
   it("recusa slot fora da tela", async () => {

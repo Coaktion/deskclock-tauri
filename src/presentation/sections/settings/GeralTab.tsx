@@ -31,7 +31,9 @@ import {
   saveWeekStartsOn,
   tauriSettingsSystem,
 } from "@presentation/settings/settingsEffects";
-import { NumberInputWithCommit, TimeInputWithCommit } from "./SettingsShared";
+import { ChoiceChip, NumberInputWithCommit, TimeInputWithCommit } from "./SettingsShared";
+import { RemindersCard } from "./RemindersCard";
+import { WorkdayDaysRow } from "./WorkdayDaysRow";
 
 /** Os dois modos da semana. O valor é o `WeekStart` em texto, e não um rótulo
  * paralelo: uma segunda grafia da mesma tabela é uma para sair de sincronia. */
@@ -39,32 +41,6 @@ const WEEK_START_OPTIONS = [
   { value: "1", label: "Segunda" },
   { value: "0", label: "Domingo" },
 ] as const;
-
-/** Escolha dentro de um grupo — retangular, ao contrário da pílula de filtro. */
-function ChoiceChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={`px-2.5 py-1 rounded-chip text-sm font-medium border transition-colors ${
-        active
-          ? "bg-accent/10 border-accent/40 text-accent-text"
-          : "bg-raised border-border text-fg-muted hover:border-fg-muted hover:text-fg"
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
 
 export function GeralTab() {
   const config = useAppConfig();
@@ -301,9 +277,11 @@ export function GeralTab() {
             />
           </div>
           <p className="text-xs text-fg-muted">
-            Delimita as lacunas do Lançamento manual. O fim vem depois do início.
+            Delimita as lacunas do Lançamento manual e o aviso de nada rodando. O fim vem depois do
+            início.
           </p>
         </SectionRow>
+        <WorkdayDaysRow weekStartsOn={weekStartsOn} />
         <SectionRow className="flex items-center justify-between gap-4">
           <SettingLabel
             label="Primeiro dia da semana"
@@ -325,6 +303,8 @@ export function GeralTab() {
           />
         </SectionRow>
       </SectionCard>
+
+      <RemindersCard />
 
       <SectionCard title="Janelas">
         <SectionRow>

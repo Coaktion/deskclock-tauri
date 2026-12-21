@@ -1601,6 +1601,16 @@ pub struct GeneralSettingsDto {
     pub workday_start: String,
     /// Fim da jornada, `HH:MM` 24h; depois do início.
     pub workday_end: String,
+    /// Dias da jornada, 0 (domingo) a 6 (sábado); ao menos um.
+    pub workday_days: Vec<u32>,
+    /// Aviso de timer rodando há muito tempo (notificação do sistema).
+    pub long_timer_reminder_enabled: bool,
+    /// 1 a 12.
+    pub long_timer_reminder_hours: u32,
+    /// Aviso de nada rodando (ou tarefa pausada) dentro da jornada.
+    pub idle_reminder_enabled: bool,
+    /// 5 a 240.
+    pub idle_reminder_minutes: u32,
     /// `monday` ou `sunday`.
     pub week_starts_on: String,
     pub show_weekend: bool,
@@ -1636,6 +1646,19 @@ pub struct GeneralSettingsPatch {
     /// `HH:MM` 24h; depois do início (o gravado, se o início não vier junto).
     #[serde(default)]
     pub workday_end: Option<String>,
+    /// 0 (domingo) a 6 (sábado), sem repetição, ao menos um. A lista inteira.
+    #[serde(default)]
+    pub workday_days: Option<Vec<u32>>,
+    #[serde(default)]
+    pub long_timer_reminder_enabled: Option<bool>,
+    /// 1 a 12.
+    #[serde(default)]
+    pub long_timer_reminder_hours: Option<u32>,
+    #[serde(default)]
+    pub idle_reminder_enabled: Option<bool>,
+    /// 5 a 240.
+    #[serde(default)]
+    pub idle_reminder_minutes: Option<u32>,
     #[serde(default)]
     pub week_starts_on: Option<String>,
     #[serde(default)]

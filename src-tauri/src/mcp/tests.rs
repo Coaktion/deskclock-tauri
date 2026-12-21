@@ -3129,6 +3129,12 @@ async fn tools_da_fase_d3a_repassam_os_params_como_a_rest() {
             "settings.updateGeneral",
             json!({ "body": { "showWeekend": true, "weekStartsOn": "sunday", "roundingSlots": [15, 30] } }),
         ),
+        (
+            "update_general_settings",
+            json!({ "workdayDays": [1, 3, 5], "idleReminderEnabled": false, "longTimerReminderHours": 6 }),
+            "settings.updateGeneral",
+            json!({ "body": { "workdayDays": [1, 3, 5], "idleReminderEnabled": false, "longTimerReminderHours": 6 } }),
+        ),
         // Sem argumentos: corpo vazio, nada muda.
         (
             "update_general_settings",
@@ -3225,6 +3231,7 @@ async fn fase_d3a_com_argumento_fora_do_esquema_vira_is_error_sem_chamar_a_ponte
             "update_general_settings",
             json!({ "dailyGoalHours": "oito" }),
         ),
+        ("update_general_settings", json!({ "workdayDays": "seg" })),
         ("update_overlay_settings", json!({ "opacity": -5 })),
         ("update_accessibility_settings", json!({ "accent": "rosa" })),
         ("update_shortcut_settings", json!({ "toggleTask": 5 })),

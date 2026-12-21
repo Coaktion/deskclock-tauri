@@ -8,6 +8,7 @@ import type { MondayFieldCatalogs, MondayProjectMapping } from "@shared/types/mo
 import type { LlmRateLimits } from "@shared/types/llm";
 import type { SheetColumnMapping } from "@shared/types/sheetsConfig";
 import type { RoundingSlot } from "@shared/utils/roundDuration";
+import { WORKWEEK_DAYS } from "@shared/utils/weekdays";
 
 export interface OverlayPosition {
   x: number;
@@ -63,6 +64,17 @@ export const DEFAULT_SHOW_WEEKEND = false;
 
 /** A jornada de quem nunca a configurou: horário comercial. */
 export const DEFAULT_WORKDAY = { start: "09:00", end: "18:00" } as const;
+
+/** Dias da jornada de quem nunca os escolheu: segunda a sexta. */
+export const DEFAULT_WORKDAY_DAYS: readonly number[] = WORKWEEK_DAYS;
+
+/** Os dois avisos contra esquecimento nascem ligados, em 4h e 30 min. */
+export const DEFAULT_REMINDERS = {
+  longTimerEnabled: true,
+  longTimerHours: 4,
+  idleEnabled: true,
+  idleMinutes: 30,
+} as const;
 
 /**
  * Aba da coluna de entrada do Lançamento Manual: os campos um a um, ou o texto
@@ -215,6 +227,18 @@ export interface AppConfig extends IntegrationWorkspaceConfig {
    */
   workdayStart: string;
   workdayEnd: string;
+  /**
+   * Dias da jornada na escala do `Date` (0=Dom … 6=Sáb), ao menos um. Fora
+   * deles não há aviso de "nada rodando".
+   */
+  workdayDays: number[];
+  // Avisos contra esquecimento (notificação do sistema, uma por episódio)
+  /** Avisa quando o trecho corrente da tarefa roda há mais que N horas. */
+  longTimerReminderEnabled: boolean;
+  longTimerReminderHours: number;
+  /** Avisa quando, dentro da jornada, nada roda (ou está pausado) há M minutos. */
+  idleReminderEnabled: boolean;
+  idleReminderMinutes: number;
   weekStartsOn: WeekStart;
   /**
    * Sábado e domingo aparecem no planejamento e em toda lista que hoje oferece

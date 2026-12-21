@@ -74,6 +74,11 @@ export function effectiveWeekStart(showWeekend: boolean, weekStartsOn: WeekStart
   return showWeekend ? weekStartsOn : 1;
 }
 
+/** Segunda a sexta na escala do `Date` — a jornada de quem nunca a configurou. */
+export const WORKWEEK_DAYS: readonly number[] = SUNDAY_FIRST.map((d) => d.value).filter(
+  (day) => !isWeekendDay(day)
+);
+
 /** Sábado e domingo na escala do `Date`. */
 export function isWeekendDay(dayOfWeek: number): boolean {
   return dayOfWeek === 0 || dayOfWeek === 6;

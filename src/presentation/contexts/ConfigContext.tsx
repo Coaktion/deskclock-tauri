@@ -7,7 +7,9 @@ import {
   DEFAULT_RETROACTIVE_ENTRY_MODE,
   DEFAULT_SHOW_WEEKEND,
   DEFAULT_WEEK_START,
+  DEFAULT_REMINDERS,
   DEFAULT_WORKDAY,
+  DEFAULT_WORKDAY_DAYS,
 } from "@shared/types/appConfig";
 import type {
   AppConfig,
@@ -90,6 +92,11 @@ const DEFAULTS: AppConfig = {
   weeklyGoalHours: 40,
   workdayStart: DEFAULT_WORKDAY.start,
   workdayEnd: DEFAULT_WORKDAY.end,
+  workdayDays: [...DEFAULT_WORKDAY_DAYS],
+  longTimerReminderEnabled: DEFAULT_REMINDERS.longTimerEnabled,
+  longTimerReminderHours: DEFAULT_REMINDERS.longTimerHours,
+  idleReminderEnabled: DEFAULT_REMINDERS.idleEnabled,
+  idleReminderMinutes: DEFAULT_REMINDERS.idleMinutes,
   // Segunda é o padrão porque era o comportamento fixo até aqui: quem atualiza
   // não vê a semana do totalizador mudar de lugar sozinha.
   weekStartsOn: DEFAULT_WEEK_START,

@@ -30,6 +30,32 @@ export function workdayRangeError(start: string, end: string): string | null {
   return end > start ? null : "O fim da jornada deve ser depois do início.";
 }
 
+/**
+ * Dias da jornada: inteiros da escala do `Date` (0=Dom … 6=Sáb), sem repetição
+ * e ao menos um — sem dia nenhum o aviso de "nada rodando" calaria para sempre
+ * sem que a tela dissesse por quê; quem não o quer desliga o aviso.
+ */
+export function isWorkdayDays(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    new Set(value).size === value.length &&
+    value.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+  );
+}
+
+/** Liga ou desliga um dia da jornada, em ordem crescente; o último não sai. */
+export function toggleWorkdayDay(days: number[], day: number): number[] {
+  if (!days.includes(day)) return [...days, day].sort((a, b) => a - b);
+  return days.length === 1 ? days : days.filter((d) => d !== day);
+}
+
+/** "Avisar depois de N horas" do timer rodando há muito tempo. */
+export const LONG_TIMER_REMINDER_RANGE: NumberRange = { min: 1, max: 12 };
+
+/** "Avisar depois de N minutos" sem nada rodando na jornada. */
+export const IDLE_REMINDER_RANGE: NumberRange = { min: 5, max: 240 };
+
 /** "Opacidade em repouso" da aba Overlay, em %. */
 export const OVERLAY_OPACITY_RANGE: NumberRange = { min: 20, max: 100 };
 

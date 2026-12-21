@@ -47,6 +47,12 @@ export interface GeneralSettings {
   /** "HH:MM" 24h; o fim vem depois do início. */
   workdayStart: string;
   workdayEnd: string;
+  /** Escala do `Date` (0=Dom … 6=Sáb), ao menos um. */
+  workdayDays: number[];
+  longTimerReminderEnabled: boolean;
+  longTimerReminderHours: number;
+  idleReminderEnabled: boolean;
+  idleReminderMinutes: number;
   weekStartsOn: WeekStartName;
   showWeekend: boolean;
 }
@@ -97,6 +103,11 @@ const PLAIN_GENERAL_KEYS = [
   "weeklyGoalHours",
   "workdayStart",
   "workdayEnd",
+  "workdayDays",
+  "longTimerReminderEnabled",
+  "longTimerReminderHours",
+  "idleReminderEnabled",
+  "idleReminderMinutes",
 ] as const;
 
 export function buildSettingsPort(config: SettingsConfig, system: SettingsSystem): SettingsPort {
@@ -122,6 +133,11 @@ export function buildSettingsPort(config: SettingsConfig, system: SettingsSystem
       weeklyGoalHours: config.get("weeklyGoalHours"),
       workdayStart: config.get("workdayStart"),
       workdayEnd: config.get("workdayEnd"),
+      workdayDays: config.get("workdayDays"),
+      longTimerReminderEnabled: config.get("longTimerReminderEnabled"),
+      longTimerReminderHours: config.get("longTimerReminderHours"),
+      idleReminderEnabled: config.get("idleReminderEnabled"),
+      idleReminderMinutes: config.get("idleReminderMinutes"),
       weekStartsOn: weekStartsOn === 0 ? "sunday" : "monday",
       showWeekend: config.get("showWeekend"),
     };

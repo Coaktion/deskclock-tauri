@@ -34,6 +34,7 @@ pub const SHARED_COMMANDS: &[&str] = &[
     "get_pending_shared_task",
     "open_deep_link",
     "log_frontend",
+    "show_notification",
     "backup_db_to_drive",
 ];
 

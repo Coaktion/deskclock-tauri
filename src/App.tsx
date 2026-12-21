@@ -18,6 +18,7 @@ import { useAppRouter } from "@presentation/hooks/useAppRouter";
 import { useDailySyncScheduler } from "@presentation/hooks/useDailySyncScheduler";
 import { useDeepLink } from "@presentation/hooks/useDeepLink";
 import { useDriveBackupScheduler } from "@presentation/hooks/useDriveBackupScheduler";
+import { useForgetfulnessReminders } from "@presentation/hooks/useForgetfulnessReminders";
 import { useGlobalShortcuts } from "@presentation/hooks/useGlobalShortcuts";
 import { useMeetingTracker } from "@presentation/hooks/useMeetingTracker";
 import { useMondayItemTracker } from "@presentation/hooks/useMondayItemTracker";
@@ -109,9 +110,10 @@ function MainContent({
 }) {
   const { startTask, pauseTask, resumeTask, stopTask, runningTask } = useRunningTask();
   const priorSeconds = useExecutionPriorSeconds(runningTask);
-  const { projectRepo, categoryRepo } = useRepositories();
+  const { projectRepo, categoryRepo, taskRepo } = useRepositories();
   const workspaceId = useActiveWorkspaceId();
   const config = useAppConfig();
+  const { createNotifier } = useIntegrations();
 
   // Rastreamento automático de reuniões do Google Agenda (gated por config).
   useMeetingTracker();
@@ -122,6 +124,9 @@ function MainContent({
   useMondayProjectsTracker();
   // API local: executa aqui as requisições que o servidor Rust repassa.
   useLocalApiBridge();
+  // Avisos de timer esquecido e de nada rodando na jornada (T8). Aqui, e não
+  // ao lado dos agendadores do `AppInner`, porque lê a tarefa ativa.
+  useForgetfulnessReminders(config, runningTask, taskRepo, createNotifier);
 
   // Ctrl+1–7 navigates directly
   useEffect(() => {

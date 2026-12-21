@@ -1,10 +1,13 @@
 import {
   DAILY_GOAL_RANGE,
+  IDLE_REMINDER_RANGE,
+  LONG_TIMER_REMINDER_RANGE,
   OVERLAY_OPACITY_RANGE,
   ROUNDING_TOLERANCE_OPTIONS,
   WEEKLY_GOAL_RANGE,
   isHHMM,
   isRoundingSlot,
+  isWorkdayDays,
   workdayRangeError,
 } from "@domain/usecases/settings/settingsRules";
 import {
@@ -41,6 +44,11 @@ const roundingSlots: Validator = (value, key) =>
 const hhmm: Validator = (value, key) =>
   isHHMM(value) ? null : `${key} deve ser uma hora "HH:MM" de 24h (ex.: "09:00").`;
 
+const workdayDays: Validator = (value, key) =>
+  isWorkdayDays(value)
+    ? null
+    : `${key} deve ser uma lista de dias de 0 (domingo) a 6 (sábado), sem repetição e com ao menos um.`;
+
 const GENERAL_RULES: Record<keyof GeneralSettings, Validator> = {
   userName: text,
   startOnBoot: boolean,
@@ -54,6 +62,11 @@ const GENERAL_RULES: Record<keyof GeneralSettings, Validator> = {
   weeklyGoalHours: integerIn(WEEKLY_GOAL_RANGE, " horas"),
   workdayStart: hhmm,
   workdayEnd: hhmm,
+  workdayDays,
+  longTimerReminderEnabled: boolean,
+  longTimerReminderHours: integerIn(LONG_TIMER_REMINDER_RANGE, " horas"),
+  idleReminderEnabled: boolean,
+  idleReminderMinutes: integerIn(IDLE_REMINDER_RANGE, " minutos"),
   weekStartsOn: oneOf(["monday", "sunday"]),
   showWeekend: boolean,
 };

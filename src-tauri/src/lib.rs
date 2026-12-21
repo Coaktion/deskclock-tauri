@@ -2,6 +2,7 @@ mod api;
 mod commands;
 mod database;
 mod mcp;
+mod notification_aumid;
 mod tray;
 
 use std::collections::HashMap;
@@ -77,8 +78,9 @@ use commands::{
     backup_db_to_drive, check_for_update, download_and_install_update, get_bearer_json,
     get_display_server, get_local_api_status, get_platform, local_api_bridge_ready,
     local_api_respond, log_frontend, open_in_browser, open_in_file_manager, post_bearer_json,
-    post_form_json, relaunch_app, save_file, start_local_api, start_oauth_server, stop_local_api,
-    toggle_overlay, update_shortcuts, update_tray_icon, update_tray_tooltip,
+    post_form_json, relaunch_app, save_file, show_notification, start_local_api,
+    start_oauth_server, stop_local_api, toggle_overlay, update_shortcuts, update_tray_icon,
+    update_tray_tooltip,
 };
 use tauri::{Emitter, Manager};
 use tauri_plugin_autostart::MacosLauncher;
@@ -468,6 +470,9 @@ pub fn run() {
             // versão do tauri.conf.json (package_info), não a do Cargo.toml (0.1.0).
             log::info!("DeskClock {} iniciando", app.package_info().version);
 
+            #[cfg(target_os = "windows")]
+            notification_aumid::register(&app.config().identifier, &app.package_info().name);
+
             // Migrar aqui, e não pelo plugin sql, é o que impede a corrida entre as 4
             // janelas do boot de deixar o app em schema velho. Ver database.rs.
             let bootstrap = database::migrate(app.handle());
@@ -531,6 +536,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         // Sem `.add_migrations`: o plugin só conecta. Quem migra é o setup() acima,
         // e há um dono só — ver database.rs.
         .plugin(tauri_plugin_sql::Builder::default().build())
@@ -563,6 +569,7 @@ pub fn run() {
             get_pending_shared_task,
             open_deep_link,
             log_frontend,
+            show_notification,
             backup_db_to_drive,
         ])
         .run(tauri::generate_context!())

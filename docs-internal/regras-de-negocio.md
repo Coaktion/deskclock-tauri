@@ -79,6 +79,29 @@
   o `startTime` dela já foi regravado e o início real se perdeu, então ela retoma no lugar e não se
   inventa horário.
 
+### 6.1.1 Avisos contra esquecimento
+
+T8 de `specs/fechamento-do-periodo.md`. Notificação do sistema, **uma por episódio**, cada aviso
+desligável em Configurações → Geral → Avisos. Regra pura em
+`src/domain/usecases/tasks/forgetfulnessReminders.ts`; o tique (60 s e a cada mudança da tarefa
+ativa) é o `useForgetfulnessReminders`, só na janela principal.
+
+- **Timer rodando há muito tempo:** o trecho corrente (desde o último iniciar ou retomar) passou de
+  N horas. Vale a qualquer hora, dentro ou fora da jornada; tarefa pausada não conta. Episódio = o
+  trecho.
+- **Nada rodando na jornada:** só nos dias da jornada, de `workdayStart` (inclusive) a `workdayEnd`
+  (exclusive). O tempo parado conta do **mais tarde** entre o início da jornada, o fim do último
+  trecho encerrado (para a pausada, o instante da pausa) e a **abertura do app** — quem acabou de
+  abrir tem M minutos antes do primeiro aviso. **Pausada conta como nada rodando**, com texto
+  próprio, e divide o episódio com o ocioso: parar a pausada mantém o fim na pausa, e com chaves
+  separadas viriam dois avisos pelo mesmo intervalo.
+- A marca de "já avisou" é em memória: reiniciar o app pode repetir o aviso do episódio em curso.
+- **Windows:** a notificação sai pelo comando Rust `show_notification` (o `sendNotification` do
+  pacote JS engole o erro) e só aparece com o AppUserModelID registrado — o app grava
+  `HKCU\Software\Classes\AppUserModelId\com.deskclock.app` a cada boot
+  (`src-tauri/src/notification_aumid.rs`), porque o instalador NSIS não refaz o atalho do Menu
+  Iniciar numa atualização. Envio e falha ficam no log do app.
+
 ### 6.2 Billable
 - Ao selecionar uma Categoria, o campo billable é preenchido com `category.default_billable`.
 - O usuário pode sobrescrever manualmente a qualquer momento.

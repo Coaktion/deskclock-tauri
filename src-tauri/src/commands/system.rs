@@ -113,3 +113,28 @@ pub fn log_frontend(level: String, context: String, message: String) {
         _ => log::info!("[frontend:{context}] {message}"),
     }
 }
+
+/// Notificação do sistema (avisos contra esquecimento, T8). Sai pelo Rust, e não
+/// pelo `window.Notification` do plugin no frontend: aquele caminho não devolve
+/// erro, e no Windows o aviso sumia sem deixar rastro. Aqui o envio e a falha
+/// ficam no log.
+#[tauri::command]
+pub fn show_notification(app: tauri::AppHandle, title: String, body: String) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    match app
+        .notification()
+        .builder()
+        .title(&title)
+        .body(&body)
+        .show()
+    {
+        Ok(()) => {
+            log::info!("[notification] enviada: {title}");
+            Ok(())
+        }
+        Err(e) => {
+            log::error!("[notification] falhou ({title}): {e}");
+            Err(e.to_string())
+        }
+    }
+}
