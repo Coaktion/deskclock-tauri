@@ -187,7 +187,7 @@ transporte automático. Recorrente e período não acumulam.
 | T1 Pausa com intervalo real      | feito    | 56890c8 | D1=(a), migration 019; achados abaixo            |
 | T2 Troca em um clique            | feito    | 30b1e3f | D2=Concluída; desfazer abre trecho se enviada    |
 | T3 Uma regra para parar          | pendente | —       | D3 em aberto                                     |
-| T4 Cancelar com desfazer         | pendente | —       | —                                                |
+| T4 Cancelar com desfazer         | feito    | b7ecb23 | execução inteira; vaga de desfazer com a troca   |
 | T5 Histórico: envio e pendências | pendente | —       | decisão sobre reenvio                            |
 | T6 Edição em lote                | pendente | —       | melhor depois de T5                              |
 | T7 Lançamento manual e lacunas   | feito    | cdee4a0 | D7 decidida; lacunas numa faixa do dia           |
@@ -238,7 +238,22 @@ transporte automático. Recorrente e período não acumulam.
   sobreposição; a lacuna de hoje só recorta o "agora" ao recarregar a lista; o deeplink de
   lançamento não valida `start`/`end` no Rust (`lib.rs`), só deixou de derrubar a tela.
 
-**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T4
-(cancelar com desfazer, sem decisão em aberto, reaproveita o `useUndoShortcut` e o padrão do
-desfazer da troca) ou T8 (rede contra esquecimento; a jornada já existe, D8 continua em aberto
-quanto a dias, padrões e tipo de aviso).
+**T4 (2026-12-20), achados e pendências:**
+
+- Testado pelo usuário no app e aprovado; reviewer limpo (só achados menores, os baratos corrigidos).
+- `cancelTask(taskRepo, logRepo, id)` apaga a cadeia e devolve os snapshots; a porta ganhou
+  `findSentAmong`. O descarte <1 min do Parar passou a usar `deleteTask` (só o último trecho).
+- Desfazer mora em `useTaskCancelController`, no `RunningTaskUndoProvider` (era `TaskSwitchProvider`,
+  arquivo `RunningTaskUndoContext.tsx`), dividindo a vaga `useUndoSlot` com a troca. O popup pede o
+  cancelar por `TASK_CANCEL_REQUESTED`; Ctrl+Z não desfaz dentro do popup (só o botão do toast).
+- API/MCP: `cancel_task` devolve 409 se o trecho ativo já foi enviado — e também, por engano de
+  mensagem, se o contexto estiver dessincronizado do banco (`findById` vazio); caso improvável.
+- Dívidas: o esqueleto do desfazer (pendente, timer, listen do evento, dedup do pedido, Ctrl+Z) está
+  copiado em `useTaskSwitchController`, `useTaskCancelController` e em parte do `useUndoableDelete` —
+  extrair `usePendingUndo<T>` + `useDedupedRequest`; o `switchTask` do controller da troca não tem
+  try/catch (o do cancelar ganhou); o `cancelTask` do `RunningTaskContext` não tem teste direto (não
+  há harness do contexto).
+
+**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T8
+(rede contra esquecimento; a jornada já existe, D8 continua em aberto quanto a dias, padrões e tipo
+de aviso) ou T10 (ajustes pequenos, sem decisão em aberto).
