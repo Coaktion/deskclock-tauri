@@ -26,6 +26,7 @@ export function makeSettingsDoubles(initial: Partial<AppConfig> = {}) {
     showWeekend: false,
     overlayOpacity: 100,
     overlaySnapToGrid: false,
+    overlayHideOnFullscreen: true,
     mode: "",
     accent: "",
     theme: "azul",
@@ -56,6 +57,9 @@ export function makeSettingsDoubles(initial: Partial<AppConfig> = {}) {
     },
     registerShortcuts: vi.fn(async (): Promise<string[]> => []),
     toggleOverlay: vi.fn(async () => true),
+    setOverlayHideOnFullscreen: vi.fn(async (_value: boolean) => {
+      order.push("system:hideOnFullscreen");
+    }),
     displayServer: vi.fn(async () => "x11"),
     emitConfigChanged: vi.fn(async (key: string, _value: unknown) => {
       order.push(`emit:${key}`);

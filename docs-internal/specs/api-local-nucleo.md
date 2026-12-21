@@ -311,14 +311,14 @@ subseção, num lugar só: `clockifyEntries.ts` e `mondayEntries.ts` (domínio),
 **Configurações e link de tarefa (Fase D3a da paridade, `mcp.md` §7) — 2026-10-23.** Regras em
 `src/presentation/localApi/handlers/{settings,share}.ts`. Os efeitos são os das abas, num lugar só:
 `presentation/settings/settingsEffects.ts` (`saveStartOnBoot`, `saveWeekStartsOn`, `saveShowWeekend`, `saveAppearance`,
-`saveOverlayOpacity`, `saveOverlaySnapToGrid`, `saveShortcuts`, `resetWindowPositions`, com o `SettingsSystem` que embrulha
+`saveOverlayOpacity`, `saveOverlaySnapToGrid`, `saveOverlayHideOnFullscreen`, `saveShortcuts`, `resetWindowPositions`, com o `SettingsSystem` que embrulha
 autostart, `update_shortcuts`, `toggle_overlay`, `get_display_server`, o `OVERLAY_CONFIG_CHANGED` e o `applyAppearance`),
 que `GeralTab`, `OverlayTab`, `AparenciaTab`, `AtalhosTab` e a ponte chamam; as faixas e opções em
 `domain/usecases/settings/settingsRules.ts`; os atalhos em `domain/usecases/settings/shortcuts.ts`. A ponte recebe uma porta
 por grupo (`deps.settings`, `presentation/settings/settingsGroups.ts`), não a config.
 - **Grupos e chaves.** Geral: `userName`, `startOnBoot`, `closeOnFocusLoss`, `showIntegrationsRail`,
   `discardTasksUnderOneMinute`, `roundingEnabled`, `roundingSlots`, `roundingTolerance`, `dailyGoalHours`, `weeklyGoalHours`,
-  `weekStartsOn` (`monday`/`sunday`) e `showWeekend`. Overlay: `opacity`, `snapToGrid`. Acessibilidade (a aba Aparência):
+  `weekStartsOn` (`monday`/`sunday`) e `showWeekend`. Overlay: `opacity`, `snapToGrid`, `hideOnFullscreen` (só tem efeito no Windows). Acessibilidade (a aba Aparência):
   `mode`, `accent`. Atalhos: `toggleTask`, `stopTask`, `toggleOverlay`, `toggleWindow`. Fora: as chaves órfãs (`fontSize`,
   `overlayShowOnStart`), `overlayAlwaysVisible` (sem controle na tela), posições e larguras (estado de janela) e tudo de
   integração (D3b).
@@ -326,7 +326,7 @@ por grupo (`deps.settings`, `presentation/settings/settingsGroups.ts`), não a c
   passa por gravado). Valor que a tela não oferece → 400: metas inteiras de 1–24 e 1–168, slot múltiplo de 5 até 60 (a lista é a
   final e sai ordenada, como as fichas), tolerância 0/1/2/5/10/15, opacidade inteira de 20–100, modo e acento das opções.
 - **Efeitos:** `startOnBoot` liga/desliga o autostart; `weekStartsOn`, `showWeekend`, `opacity`, `snapToGrid`, `mode` e `accent`
-  emitem `OVERLAY_CONFIG_CHANGED`; a aparência repinta a janela principal. A leitura de `startOnBoot` é a do sistema
+  emitem `OVERLAY_CONFIG_CHANGED`; `hideOnFullscreen` chama `set_overlay_hide_on_fullscreen`; a aparência repinta a janela principal. A leitura de `startOnBoot` é a do sistema
   (`isEnabled`), como a aba; sem o plugin, a chave gravada. Nenhuma op de configuração espera o render: a ponte lê
   `weekStartsOn` por função.
 - **Atalhos.** O `PATCH` mescla com os atuais e grava os quatro pelo `update_shortcuts`, como a aba. Forma fora do que o gravador

@@ -2913,6 +2913,7 @@
           <tr><td><strong>Mostrar / Ocultar overlay</strong></td><td>Botão que mostra ou esconde o overlay, com a mesma ação do atalho global. O popup não abre sozinho ao iniciar nem ao parar uma tarefa — ele abre pelo clique no overlay compacto.</td></tr>
           <tr><td><strong>Opacidade em repouso</strong></td><td>Slider de 0–100%. Controla a opacidade do overlay quando não há interação sobre ele.</td></tr>
           <tr><td><strong>Snap to grid</strong></td><td>Encaixa o overlay em uma grade ao soltar o arraste, facilitando o posicionamento.</td></tr>
+          <tr><td><strong>Esconder em tela cheia</strong></td><td>Só no Windows, ligado por padrão. O overlay some enquanto outro programa — vídeo, apresentação, jogo — ocupa a tela inteira no monitor onde ele está, e volta ao mesmo lugar quando você sai da tela cheia. Precisa dele nesse meio-tempo? O atalho global o mostra. Os avisos e a pergunta de reunião continuam aparecendo.</td></tr>
         </tbody>
       </table>
 
@@ -3530,7 +3531,7 @@
         <thead><tr><th>Método</th><th>Rota</th><th>O que faz</th></tr></thead>
         <tbody>
           <tr><td><code>GET</code> · <code>PATCH</code></td><td><code>/settings/general</code></td><td>Seu nome, iniciar com o computador, fechar ao perder foco, rail de integrações, descartar tarefas com menos de 1 minuto, arredondamento (slots e tolerância), metas diária e semanal, primeiro dia da semana (<code>monday</code>/<code>sunday</code>) e exibir fim de semana</td></tr>
-          <tr><td><code>GET</code> · <code>PATCH</code></td><td><code>/settings/overlay</code></td><td>Opacidade em repouso (20 a 100%) e snap to grid</td></tr>
+          <tr><td><code>GET</code> · <code>PATCH</code></td><td><code>/settings/overlay</code></td><td>Opacidade em repouso (20 a 100%), snap to grid e esconder em tela cheia (<code>hideOnFullscreen</code>, só tem efeito no Windows)</td></tr>
           <tr><td><code>GET</code> · <code>PATCH</code></td><td><code>/settings/accessibility</code></td><td>Modo (<code>escuro</code>/<code>claro</code>) e cor de destaque</td></tr>
           <tr><td><code>GET</code> · <code>PATCH</code></td><td><code>/settings/shortcuts</code></td><td>Os quatro atalhos globais; <code>""</code> remove. O mesmo atalho em duas ações responde 400; o que o sistema recusar fica gravado e volta com o aviso da tela</td></tr>
           <tr><td><code>POST</code></td><td><code>/overlay/toggle</code></td><td>Mostra ou oculta o overlay, como o botão da aba Overlay, e diz se ele ficou visível</td></tr>

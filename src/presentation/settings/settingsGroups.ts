@@ -8,6 +8,7 @@ import {
   currentShortcuts,
   resetWindowPositions,
   saveAppearance,
+  saveOverlayHideOnFullscreen,
   saveOverlayOpacity,
   saveOverlaySnapToGrid,
   saveShortcuts,
@@ -61,6 +62,8 @@ export interface OverlaySettings {
   /** Opacidade em repouso, em %. */
   opacity: number;
   snapToGrid: boolean;
+  /** Só tem efeito no Windows. */
+  hideOnFullscreen: boolean;
 }
 
 export interface AccessibilitySettings {
@@ -147,6 +150,7 @@ export function buildSettingsPort(config: SettingsConfig, system: SettingsSystem
     return {
       opacity: config.get("overlayOpacity"),
       snapToGrid: config.get("overlaySnapToGrid"),
+      hideOnFullscreen: config.get("overlayHideOnFullscreen"),
     };
   }
 
@@ -176,6 +180,9 @@ export function buildSettingsPort(config: SettingsConfig, system: SettingsSystem
       if (patch.opacity !== undefined) await saveOverlayOpacity(config, system, patch.opacity);
       if (patch.snapToGrid !== undefined) {
         await saveOverlaySnapToGrid(config, system, patch.snapToGrid);
+      }
+      if (patch.hideOnFullscreen !== undefined) {
+        await saveOverlayHideOnFullscreen(config, system, patch.hideOnFullscreen);
       }
       return overlay();
     },

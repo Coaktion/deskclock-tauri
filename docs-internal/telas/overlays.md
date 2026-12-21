@@ -32,6 +32,7 @@
 - **Clique:** abre o Popup Flyout.
 - **Tooltip (`title`):** com tarefa em execução ou pausada, o **nome dela** ("Tarefa sem nome" se vazio); sem tarefa, "Ver tarefas planejadas". Com mais de um workspace, os dois ganham " — <workspace>". Composto por `compactOverlayTitle` (T10, 2026-12-21).
 - **Grip bar** para arraste, com snap-to-grid opcional.
+- **Some em tela cheia (Windows, 2026-12-21):** com uma janela em tela cheia no monitor do overlay, compacto e popup se escondem; ao sair, só o compacto volta. O toast e a pergunta de reunião continuam aparecendo. O overlay mostrado pelo atalho durante a tela cheia fica até a próxima entrada, e o que o usuário já tinha escondido não reaparece. A decisão é do Rust (`src-tauri/src/fullscreen/`); o popup recebe `OVERLAY_POPUP_HIDE_FOR_FULLSCREEN` e se esconde sozinho, porque só ele sabe se a pergunta de reunião está na tela. Configuração "Esconder em tela cheia"; tabela de casos em `docs-internal/specs/overlay-tela-cheia.md`.
 - **Workspace:** com mais de um workspace, a cor do ativo aparece como duas faixas nas bordas do botão, com o miolo aberto pelo fundo do ícone. Some quando só existe um.
 
 #### 5.1.2 Popup Flyout (Overlay de execução)

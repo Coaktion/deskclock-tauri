@@ -1,6 +1,7 @@
 mod api;
 mod commands;
 mod database;
+mod fullscreen;
 mod mcp;
 mod notification_aumid;
 mod tray;
@@ -78,9 +79,9 @@ use commands::{
     backup_db_to_drive, check_for_update, download_and_install_update, get_bearer_json,
     get_display_server, get_local_api_status, get_platform, local_api_bridge_ready,
     local_api_respond, log_frontend, open_in_browser, open_in_file_manager, post_bearer_json,
-    post_form_json, relaunch_app, save_file, show_notification, start_local_api,
-    start_oauth_server, stop_local_api, toggle_overlay, update_shortcuts, update_tray_icon,
-    update_tray_tooltip,
+    post_form_json, relaunch_app, save_file, set_overlay_hide_on_fullscreen, show_notification,
+    start_local_api, start_oauth_server, stop_local_api, toggle_overlay, update_shortcuts,
+    update_tray_icon, update_tray_tooltip,
 };
 use tauri::{Emitter, Manager};
 use tauri_plugin_autostart::MacosLauncher;
@@ -153,6 +154,9 @@ unsafe extern "system" fn win_event_proc(
     let Some(handle) = APP_HANDLE.get() else {
         return;
     };
+    // Antes da reafirmação, que só toca janela visível: o overlay que sai de cena
+    // aqui não é erguido sobre a tela cheia.
+    fullscreen::on_foreground_change(handle);
     for label in ["overlay-compact", "overlay-popup", "toast"] {
         let Some(w) = handle.get_webview_window(label) else {
             continue;
@@ -199,8 +203,8 @@ unsafe extern "system" fn win_event_proc(
 fn keep_overlays_topmost(handle: tauri::AppHandle) {
     #[cfg(target_os = "windows")]
     {
-        APP_HANDLE.set(handle).ok();
-        std::thread::spawn(|| unsafe {
+        APP_HANDLE.set(handle.clone()).ok();
+        std::thread::spawn(move || unsafe {
             use windows::Win32::UI::Accessibility::SetWinEventHook;
             use windows::Win32::UI::WindowsAndMessaging::{
                 GetMessageW, EVENT_SYSTEM_FOREGROUND, MSG, WINEVENT_OUTOFCONTEXT,
@@ -214,14 +218,20 @@ fn keep_overlays_topmost(handle: tauri::AppHandle) {
                 0,
                 WINEVENT_OUTOFCONTEXT,
             );
+            // Sem o hook a thread segue viva: o timer da tela cheia não depende dele.
             if hook.0.is_null() {
-                return;
+                log::warn!("[overlay] hook de troca de janela não registrado");
             }
             let _hook = hook; // mantém o hook vivo; drop chama UnhookWinEvent automaticamente
+            fullscreen::sync_timer(&handle);
             let mut msg = MSG::default();
             // DispatchMessageW é necessário para que WM_TIMER (usado pelo timer
             // de re-afirmação pós-Win+D) seja entregue ao timer_topmost_proc.
             while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+                if msg.hwnd.is_invalid() && msg.message == fullscreen::SYNC_MESSAGE {
+                    fullscreen::sync_timer(&handle);
+                    continue;
+                }
                 windows::Win32::UI::WindowsAndMessaging::DispatchMessageW(&msg);
             }
         });
@@ -547,6 +557,7 @@ pub fn run() {
             update_tray_icon,
             update_shortcuts,
             toggle_overlay,
+            set_overlay_hide_on_fullscreen,
             start_oauth_server,
             post_form_json,
             get_bearer_json,

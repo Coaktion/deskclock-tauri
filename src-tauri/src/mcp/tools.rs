@@ -1594,6 +1594,10 @@ pub struct UpdateOverlaySettingsArgs {
     /// Snap the overlay to a grid when dragging ends (no effect on Wayland).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub snap_to_grid: Option<bool>,
+    /// Hide the overlay while a full-screen window covers its monitor. Windows only: on
+    /// other systems the value is saved and has no effect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hide_on_fullscreen: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, Serialize, schemars::JsonSchema)]
@@ -3714,8 +3718,8 @@ impl DeskClockMcp {
 
     #[tool(
         name = "get_overlay_settings",
-        description = "Read the overlay settings (Settings > Overlay): opacity at rest (%) and \
-            snap to grid.",
+        description = "Read the overlay settings (Settings > Overlay): opacity at rest (%), \
+            snap to grid and hide on full screen (hideOnFullscreen, only has effect on Windows).",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn get_overlay_settings(&self) -> CallToolResult {
@@ -3725,7 +3729,8 @@ impl DeskClockMcp {
     #[tool(
         name = "update_overlay_settings",
         description = "Change the overlay settings, like Settings > Overlay: opacity at rest \
-            (20 to 100%) and snap to grid. Omitted fields keep their value; the open overlay \
+            (20 to 100%), snap to grid and hide on full screen (hideOnFullscreen, only has \
+            effect on Windows). Omitted fields keep their value; the open overlay \
             applies the change at once. To show or hide the overlay, use toggle_overlay. \
             Returns the group as it is now.",
         annotations(

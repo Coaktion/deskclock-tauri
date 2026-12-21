@@ -69,20 +69,38 @@ pub fn toggle_overlay(app: tauri::AppHandle) -> bool {
     toggle_overlay_windows(&app)
 }
 
+/// Liga ou desliga o "Esconder em tela cheia". Sem efeito fora do Windows.
+#[tauri::command]
+pub fn set_overlay_hide_on_fullscreen(enabled: bool) {
+    #[cfg(target_os = "windows")]
+    crate::fullscreen::set_enabled(enabled);
+    #[cfg(not(target_os = "windows"))]
+    let _ = enabled;
+}
+
 /// Esconder o compacto leva o popup junto: aberto sem o compacto, ele ficaria
 /// flutuando sem o botão que o ancora.
 fn toggle_overlay_windows(app: &tauri::AppHandle) -> bool {
     let Some(compact) = app.get_webview_window("overlay-compact") else {
         return false;
     };
-    if compact.is_visible().unwrap_or(false) {
+    let visible = if compact.is_visible().unwrap_or(false) {
         let _ = compact.hide();
         if let Some(popup) = app.get_webview_window("overlay-popup") {
             let _ = popup.hide();
         }
         false
     } else {
+        // Escondido pela tela cheia, o compacto ainda consta visível no tao, que
+        // ignoraria o `show`; o `hide` acerta a marca (ver `fullscreen::windows`).
+        #[cfg(target_os = "windows")]
+        let _ = compact.hide();
         let _ = compact.show();
         true
-    }
+    };
+    // Depois de agir: uma leitura da tela cheia no meio do caminho não volta a
+    // tomar para si o overlay que o usuário acabou de mostrar ou esconder.
+    #[cfg(target_os = "windows")]
+    crate::fullscreen::user_toggled();
+    visible
 }

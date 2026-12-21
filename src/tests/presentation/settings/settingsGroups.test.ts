@@ -43,7 +43,15 @@ describe("buildSettingsPort", () => {
     expect(await port.updateOverlay({ opacity: 50, snapToGrid: true })).toEqual({
       opacity: 50,
       snapToGrid: true,
+      hideOnFullscreen: true,
     });
+    expect(system.setOverlayHideOnFullscreen).not.toHaveBeenCalled();
+    expect(await port.updateOverlay({ hideOnFullscreen: false })).toEqual({
+      opacity: 50,
+      snapToGrid: true,
+      hideOnFullscreen: false,
+    });
+    expect(system.setOverlayHideOnFullscreen).toHaveBeenCalledExactlyOnceWith(false);
     expect(await port.updateAccessibility({ mode: "claro", accent: "roxo" })).toEqual({
       mode: "claro",
       accent: "roxo",

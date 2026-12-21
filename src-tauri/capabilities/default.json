@@ -44,6 +44,7 @@
     "allow-update-tray-icon",
     "allow-update-shortcuts",
     "allow-toggle-overlay",
+    "allow-set-overlay-hide-on-fullscreen",
     "allow-start-oauth-server",
     "allow-post-form-json",
     "allow-get-bearer-json",

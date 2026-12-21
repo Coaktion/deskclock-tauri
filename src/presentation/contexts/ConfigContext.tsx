@@ -52,6 +52,7 @@ const DEFAULTS: AppConfig = {
   overlayAlwaysVisible: true,
   overlayOpacity: 100,
   overlaySnapToGrid: false,
+  overlayHideOnFullscreen: true,
   overlayPosition_execution: { x: -1, y: -1 },
   overlayPosition_planning: { x: -1, y: -1 },
   overlayPosition_compact: { x: -1, y: -1 },

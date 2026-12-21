@@ -14,6 +14,7 @@ pub const SHARED_COMMANDS: &[&str] = &[
     "update_tray_icon",
     "update_shortcuts",
     "toggle_overlay",
+    "set_overlay_hide_on_fullscreen",
     "start_oauth_server",
     "post_form_json",
     "get_bearer_json",

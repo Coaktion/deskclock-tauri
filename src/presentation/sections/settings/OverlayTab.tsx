@@ -2,10 +2,12 @@ import { Button, SectionCard, SectionRow, SettingLabel, Toggle } from "@presenta
 import { useAppConfig } from "@presentation/contexts/ConfigContext";
 import { OVERLAY_OPACITY_RANGE } from "@domain/usecases/settings/settingsRules";
 import {
+  saveOverlayHideOnFullscreen,
   saveOverlayOpacity,
   saveOverlaySnapToGrid,
   tauriSettingsSystem,
 } from "@presentation/settings/settingsEffects";
+import { getPlatform } from "@shared/utils/shell";
 import { useEffect, useState } from "react";
 import { SliderRow } from "./SettingsShared";
 
@@ -18,18 +20,24 @@ export function OverlayTab() {
 
   const [overlayOpacity, setOverlayOpacity] = useState(100);
   const [overlaySnapToGrid, setOverlaySnapToGrid] = useState(false);
+  const [hideOnFullscreen, setHideOnFullscreen] = useState(true);
   const [displayServer, setDisplayServer] = useState("");
+  const [platform, setPlatform] = useState("");
 
   useEffect(() => {
     if (!config.isLoaded) return;
     setOverlayOpacity(config.get("overlayOpacity"));
     setOverlaySnapToGrid(config.get("overlaySnapToGrid"));
+    setHideOnFullscreen(config.get("overlayHideOnFullscreen"));
   }, [config.isLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     tauriSettingsSystem
       .displayServer()
       .then(setDisplayServer)
+      .catch(() => {});
+    getPlatform()
+      .then(setPlatform)
       .catch(() => {});
   }, []);
 
@@ -41,6 +49,11 @@ export function OverlayTab() {
   async function handleSnapToGrid(value: boolean) {
     setOverlaySnapToGrid(value);
     await saveOverlaySnapToGrid(config, tauriSettingsSystem, value);
+  }
+
+  async function handleHideOnFullscreen(value: boolean) {
+    setHideOnFullscreen(value);
+    await saveOverlayHideOnFullscreen(config, tauriSettingsSystem, value);
   }
 
   return (
@@ -74,6 +87,16 @@ export function OverlayTab() {
           onChange={handleSnapToGrid}
         />
       </SectionRow>
+      {platform === "win32" && (
+        <SectionRow>
+          <Toggle
+            label="Esconder em tela cheia"
+            description="Some quando outro programa ocupa a tela inteira e volta ao sair"
+            checked={hideOnFullscreen}
+            onChange={handleHideOnFullscreen}
+          />
+        </SectionRow>
+      )}
     </SectionCard>
   );
 }

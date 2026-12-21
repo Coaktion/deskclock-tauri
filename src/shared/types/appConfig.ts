@@ -154,6 +154,8 @@ export interface AppConfig extends IntegrationWorkspaceConfig {
   overlayAlwaysVisible: boolean;
   overlayOpacity: number;
   overlaySnapToGrid: boolean;
+  /** Só tem efeito no Windows. */
+  overlayHideOnFullscreen: boolean;
   overlayPosition_execution: OverlayPosition;
   overlayPosition_planning: OverlayPosition;
   overlayPosition_compact: OverlayPosition;

@@ -48,6 +48,7 @@
 | Mostrar / Ocultar overlay | botão | Mesma ação do atalho `toggle-overlay` (comando `toggle_overlay`): mostra o compacto, ou esconde compacto e popup |
 | Opacidade em repouso | slider (%) | Opacidade do overlay quando não está em interação |
 | Snap to grid | toggle | Encaixa overlay em grade ao soltar arraste |
+| Esconder em tela cheia | toggle | Só no Windows, ligado por padrão (`overlayHideOnFullscreen`): esconde compacto e popup enquanto há uma janela em tela cheia no monitor do overlay (`docs-internal/telas/overlays.md`) |
 
 > **O popup não abre mais sozinho** — nem ao iniciar tarefa (o toggle "Mostrar ao iniciar tarefa"
 > saiu, e com ele a chave `overlayShowOnStart`) nem ao parar, que era o `overlayAlwaysVisible`

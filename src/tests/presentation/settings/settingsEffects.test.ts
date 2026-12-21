@@ -3,6 +3,7 @@ import {
   currentAppearance,
   resetWindowPositions,
   saveAppearance,
+  saveOverlayHideOnFullscreen,
   saveOverlayOpacity,
   saveShortcuts,
   saveShowWeekend,
@@ -38,6 +39,13 @@ describe("settingsEffects", () => {
       "emit:overlayOpacity",
     ]);
     expect(system.emitConfigChanged).toHaveBeenCalledWith("weekStartsOn", 0);
+  });
+
+  it("esconder em tela cheia grava e aplica no sistema, sem avisar as janelas", async () => {
+    const { config, system, order } = makeSettingsDoubles();
+    await saveOverlayHideOnFullscreen(config, system, false);
+    expect(order).toEqual(["set:overlayHideOnFullscreen", "system:hideOnFullscreen"]);
+    expect(system.setOverlayHideOnFullscreen).toHaveBeenCalledWith(false);
   });
 
   it("a aparência repinta, grava o eixo e avisa; o outro eixo vem do tema legado", async () => {

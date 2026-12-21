@@ -203,6 +203,20 @@ function PopupOverlayAppInner() {
     };
   }, [meetingPromptActiveRef]);
 
+  // Tela cheia no monitor do overlay (Windows). O Rust só avisa, e quem decide é
+  // esta janela: só ela sabe se a pergunta de reunião está na tela, e essa fica.
+  // Modal aberto não segura — o que se editava continua lá ao reabrir o popup.
+  useEffect(() => {
+    const unlisten = listen(OVERLAY_EVENTS.OVERLAY_POPUP_HIDE_FOR_FULLSCREEN, async () => {
+      if (meetingPromptActiveRef.current) return;
+      await appWindow.hide();
+      await emit(OVERLAY_EVENTS.OVERLAY_POPUP_CLOSED, {});
+    });
+    return () => {
+      unlisten.then((fn) => fn());
+    };
+  }, [meetingPromptActiveRef]);
+
   // ESC closes popup — desativado enquanto um prompt de reunião aguarda resposta.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {

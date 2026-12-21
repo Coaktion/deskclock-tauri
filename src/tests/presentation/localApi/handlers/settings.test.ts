@@ -126,8 +126,25 @@ describe("settings.* — Overlay e Acessibilidade", () => {
     expect((await call("settings.updateOverlay", { opacity: 19 })).status).toBe(400);
     expect((await call("settings.updateOverlay", { opacity: 100.5 })).status).toBe(400);
     const ok = await call("settings.updateOverlay", { opacity: 20 });
-    expect(ok).toEqual({ status: 200, body: { opacity: 20, snapToGrid: false } });
+    expect(ok).toEqual({
+      status: 200,
+      body: { opacity: 20, snapToGrid: false, hideOnFullscreen: true },
+    });
     expect(values.overlayOpacity).toBe(20);
+  });
+
+  it("esconder em tela cheia grava, aplica no sistema e só aceita booleano", async () => {
+    const { call, system, values } = setup();
+    expect(await call("settings.updateOverlay", { hideOnFullscreen: "sim" })).toEqual({
+      status: 400,
+      body: { error: "hideOnFullscreen deve ser true ou false." },
+    });
+    expect(system.setOverlayHideOnFullscreen).not.toHaveBeenCalled();
+    const ok = await call("settings.updateOverlay", { hideOnFullscreen: false });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ hideOnFullscreen: false });
+    expect(values.overlayHideOnFullscreen).toBe(false);
+    expect(system.setOverlayHideOnFullscreen).toHaveBeenCalledWith(false);
   });
 
   it("modo e acento só das opções da tela, com o tema aplicado", async () => {

@@ -74,6 +74,7 @@ const GENERAL_RULES: Record<keyof GeneralSettings, Validator> = {
 const OVERLAY_RULES: Record<keyof OverlaySettings, Validator> = {
   opacity: integerIn(OVERLAY_OPACITY_RANGE, "%"),
   snapToGrid: boolean,
+  hideOnFullscreen: boolean,
 };
 
 const ACCESSIBILITY_RULES: Record<keyof AccessibilitySettings, Validator> = {

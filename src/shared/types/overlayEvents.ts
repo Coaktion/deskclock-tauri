@@ -41,6 +41,8 @@ export const OVERLAY_EVENTS = {
   DEEPLINK_RETROACTIVE_PREFILL: "deeplink:retroactive-prefill",
   DEEPLINK_SHARE_TASK: "deeplink:share-task",
   OVERLAY_POPUP_CLOSED: "overlay-popup:closed",
+  /** Rust → popup: uma tela cheia cobriu o overlay (`src-tauri/src/fullscreen`). */
+  OVERLAY_POPUP_HIDE_FOR_FULLSCREEN: "overlay-popup:hide-for-fullscreen",
   MEETING_PROMPT: "meeting-prompt",
   MEETING_PROMPT_RESPONSE: "meeting-prompt:response",
   MEETING_TRACKER_SYNC_NOW: "meeting-tracker:sync-now",

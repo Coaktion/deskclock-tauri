@@ -1672,6 +1672,9 @@ pub struct OverlaySettingsDto {
     /// Opacidade em repouso, em %: 20 a 100.
     pub opacity: u32,
     pub snap_to_grid: bool,
+    /// Esconde o overlay enquanto há uma janela em tela cheia no monitor dele.
+    /// Só tem efeito no Windows.
+    pub hide_on_fullscreen: bool,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -1681,6 +1684,9 @@ pub struct OverlaySettingsPatch {
     pub opacity: Option<u32>,
     #[serde(default)]
     pub snap_to_grid: Option<bool>,
+    /// Só tem efeito no Windows; nos outros sistemas o valor é apenas gravado.
+    #[serde(default)]
+    pub hide_on_fullscreen: Option<bool>,
 }
 
 /// "Mostrar / Ocultar overlay".

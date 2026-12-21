@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { PhysicalPosition } from "@tauri-apps/api/dpi";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { positionNearTaskbar } from "@shared/utils/windowPosition";
+import { tauriSettingsSystem } from "@presentation/settings/settingsEffects";
 import type { ConfigContextValue } from "@shared/types/appConfig";
 
 const appWindow = getCurrentWindow();
@@ -93,13 +94,17 @@ export function useStartupWindow(
     // monitores conectados. Reposicionar por aqui também criaria uma segunda
     // gravação concorrente e faria o listener de drag do overlay persistir essa
     // reposição como se fosse um arraste do usuário, sobrescrevendo a posição real.
-    if (config.get("overlayAlwaysVisible")) {
-      void (async () => {
-        const compact = await getOverlayCompact();
-        if (!compact) return;
-        await compact.show().catch(() => {});
-      })();
-    }
+    void (async () => {
+      if (config.get("overlayAlwaysVisible")) {
+        const compact = await getOverlayCompact().catch(() => null);
+        await compact?.show().catch(() => {});
+      }
+      // Depois do `show`: nessa ordem, a tela cheia já em curso conta como
+      // entrada e esconde o compacto que acabou de aparecer.
+      await tauriSettingsSystem
+        .setOverlayHideOnFullscreen(config.get("overlayHideOnFullscreen"))
+        .catch(() => {});
+    })();
 
     if (!config.get("setupCompleted")) {
       positionNearTaskbar(appWindow, MAIN_WINDOW_SIZE)

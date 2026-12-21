@@ -3150,9 +3150,9 @@ async fn tools_da_fase_d3a_repassam_os_params_como_a_rest() {
         ),
         (
             "update_overlay_settings",
-            json!({ "opacity": 70 }),
+            json!({ "opacity": 70, "hideOnFullscreen": false }),
             "settings.updateOverlay",
-            json!({ "body": { "opacity": 70 } }),
+            json!({ "body": { "opacity": 70, "hideOnFullscreen": false } }),
         ),
         (
             "get_accessibility_settings",
@@ -3233,6 +3233,10 @@ async fn fase_d3a_com_argumento_fora_do_esquema_vira_is_error_sem_chamar_a_ponte
         ),
         ("update_general_settings", json!({ "workdayDays": "seg" })),
         ("update_overlay_settings", json!({ "opacity": -5 })),
+        (
+            "update_overlay_settings",
+            json!({ "hideOnFullscreen": "sim" }),
+        ),
         ("update_accessibility_settings", json!({ "accent": "rosa" })),
         ("update_shortcut_settings", json!({ "toggleTask": 5 })),
         ("get_task_share_link", json!({})),

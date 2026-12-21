@@ -33,6 +33,8 @@ export interface SettingsSystem {
   registerShortcuts(shortcuts: ShortcutRegistration[]): Promise<string[]>;
   /** Mostra o compacto, ou esconde compacto e popup. Devolve se ficou visível. */
   toggleOverlay(): Promise<boolean>;
+  /** Liga ou desliga o esconder em tela cheia; sem efeito fora do Windows. */
+  setOverlayHideOnFullscreen(value: boolean): Promise<void>;
   /** `wayland`, `x11` ou `""` fora do Linux. */
   displayServer(): Promise<string>;
   emitConfigChanged(key: string, value: unknown): Promise<void>;
@@ -43,6 +45,8 @@ export const tauriSettingsSystem: SettingsSystem = {
   autostart: { enable, disable, isEnabled },
   registerShortcuts: (shortcuts) => invoke<string[]>("update_shortcuts", { shortcuts }),
   toggleOverlay: () => invoke<boolean>("toggle_overlay"),
+  setOverlayHideOnFullscreen: (enabled) =>
+    invoke<void>("set_overlay_hide_on_fullscreen", { enabled }),
   displayServer: () => invoke<string>("get_display_server"),
   emitConfigChanged: (key, value) =>
     emit(OVERLAY_EVENTS.OVERLAY_CONFIG_CHANGED, {
@@ -127,6 +131,16 @@ export async function saveOverlaySnapToGrid(
 ): Promise<void> {
   await config.set("overlaySnapToGrid", value);
   await system.emitConfigChanged("overlaySnapToGrid", value);
+}
+
+/** Não emite: quem esconde o overlay é o Rust, e nenhuma janela lê esta chave. */
+export async function saveOverlayHideOnFullscreen(
+  config: SettingsConfig,
+  system: SettingsSystem,
+  value: boolean
+): Promise<void> {
+  await config.set("overlayHideOnFullscreen", value);
+  await system.setOverlayHideOnFullscreen(value);
 }
 
 export function currentShortcuts(config: SettingsConfig): ShortcutValues {
