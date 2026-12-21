@@ -46,6 +46,18 @@
   principal faz a troca — as regras de parada, o envio e o desfazer só vivem lá. O pedido leva um
   `requestId`, e a principal ignora o repetido (o `listen` sob StrictMode pode entregar duas vezes).
   O `Ctrl+Z` do desfazer vale só na janela principal; no popup, o botão do toast.
+- **Cancelar apaga a execução inteira, com desfazer** (T4 de `specs/fechamento-do-periodo.md`,
+  2026-12-20). Sem confirmação: `cancelTask` apaga todos os trechos da cadeia `continuesTaskId`
+  (antes da T1 era um registro só; depois dela, apagar só o ativo deixava os trechos anteriores
+  salvos), menos o que já foi enviado — a cadeia é cortada no último trecho presente no
+  `task_integration_log`. Se o próprio ativo já foi enviado, nada é apagado: a UI avisa e a API
+  devolve 409. O toast "Tarefa cancelada: <nome>" traz **Desfazer** e `Ctrl+Z` por `UNDO_WINDOW_MS`;
+  desfazer reinsere os snapshots com os mesmos ids (`restoreTasks`) e a tarefa volta correndo desde o
+  início original, ou pausada, com o vínculo da planejada. Com outra tarefa ativa, o desfazer recusa.
+  O popup pede o cancelar por `TASK_CANCEL_REQUESTED`, como a troca. **Trocar e cancelar dividem uma
+  vaga de desfazer por janela** (`useUndoSlot`): só a última das duas se desfaz. API/MCP cancelam
+  igual, sem desfazer. O descarte <1 min do Parar usa `deleteTask` (só o último trecho), não o
+  `cancelTask`.
 - Timer começa imediatamente ao clicar "Iniciar", sem exigir dados.
 - **Pausar fecha o trecho; retomar abre outro registro** (T1 de `specs/fechamento-do-periodo.md`).
   Pausar grava `endTime` = hora da pausa e mantém o `startTime`; retomar conclui o trecho pausado e

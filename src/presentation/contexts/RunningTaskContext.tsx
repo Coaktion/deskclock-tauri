@@ -66,7 +66,7 @@ export interface RunningTaskContextValue {
   /** O `switchToTask` com o que a troca fez, para quem oferece desfazer. Null como ele. */
   switchTask: (input: StartInput, options?: StopRulesOptions) => Promise<TaskSwitch | null>;
   /**
-   * Põe de volta em execução uma tarefa que o desfazer da troca regravou: estado,
+   * Põe de volta em execução uma tarefa que o desfazer (da troca ou do cancelar) regravou: estado,
    * vínculo com a planejada, as outras janelas e as listas.
    */
   restoreRunning: (task: Task, plannedTaskId: string | null) => Promise<void>;
@@ -80,7 +80,12 @@ export interface RunningTaskContextValue {
     endTimeISO?: string,
     options?: StopRulesOptions
   ) => Promise<Task | null>;
-  cancelTask: () => Promise<void>;
+  /**
+   * Apaga a execução ativa inteira (`cancelTask` do domínio) e devolve os
+   * snapshots apagados, para quem oferece desfazer. Vazio sem tarefa ativa — ou
+   * quando o trecho ativo já foi enviado, e aí nada muda.
+   */
+  cancelTask: () => Promise<Task[]>;
   updateActiveTask: (input: UpdateInput) => Promise<void>;
 }
 
@@ -100,7 +105,7 @@ interface RunningTaskProviderProps {
 }
 
 export function RunningTaskProvider({ children, config }: RunningTaskProviderProps) {
-  const { taskRepo, plannedTaskRepo } = useRepositories();
+  const { taskRepo, plannedTaskRepo, taskLogRepo } = useRepositories();
   const workspaceId = useActiveWorkspaceId();
   const [runningTask, setRunningTask] = useState<Task | null>(null);
   const [reloadSignal, setReloadSignal] = useState(0);
@@ -278,14 +283,18 @@ export function RunningTaskProvider({ children, config }: RunningTaskProviderPro
     [taskRepo, runningTask, activePlannedTaskId, triggerReload, applyStopRules]
   );
 
-  const cancelTask = useCallback(async () => {
-    if (!runningTask) return;
-    await cancelTaskUC(taskRepo, runningTask.id);
+  const cancelTask = useCallback(async (): Promise<Task[]> => {
+    if (!runningTask) return [];
+    const deleted = await cancelTaskUC(taskRepo, taskLogRepo, runningTask.id);
+    if (deleted.length === 0) return deleted;
     setRunningTask(null);
     setActivePlannedTaskId(null);
     triggerReload();
     await notifyOverlay(null);
-  }, [taskRepo, runningTask, triggerReload]);
+    // Os trechos anteriores eram registros concluídos nas listas das outras janelas.
+    await notifyTasksChanged();
+    return deleted;
+  }, [taskRepo, taskLogRepo, runningTask, triggerReload]);
 
   const updateActiveTask = useCallback(
     async (input: UpdateInput) => {

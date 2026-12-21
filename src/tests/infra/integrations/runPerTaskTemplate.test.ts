@@ -32,6 +32,7 @@ function setup(alreadySent: string[] = [], outcome?: (tasks: Task[]) => TaskSend
   const logRepo: ITaskIntegrationLogRepository = {
     markSent: vi.fn(async () => undefined),
     findSentIds: vi.fn(async () => alreadySent),
+    findSentAmong: vi.fn(async () => []),
   };
   const sender: ITaskSender = {
     integrationName: "Clockify",

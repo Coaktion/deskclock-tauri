@@ -1,5 +1,5 @@
-import { cancelTask as cancelTaskUC } from "@domain/usecases/tasks/CancelTask";
 import { completePlannedTask } from "@domain/usecases/plannedTasks/CompletePlannedTask";
+import { deleteTask } from "@domain/usecases/tasks/DeleteTask";
 import { getExecutionSegments } from "@domain/usecases/tasks/GetExecutionSegments";
 import { updateTask as updateTaskUC } from "@domain/usecases/tasks/UpdateTask";
 import { shouldDiscardTask, computeRoundedStop } from "@domain/utils/taskStopRules";
@@ -103,7 +103,8 @@ export function usePostStopLogic(config: ConfigContextValue, triggerReload: () =
       let finalTask = task;
       const discarded = shouldDiscardTask(duration, config.get("discardTasksUnderOneMinute"));
       if (discarded) {
-        await cancelTaskUC(taskRepo, task.id);
+        // Só o último trecho: os anteriores ficam (o `cancelTask` apagaria a execução).
+        await deleteTask(taskRepo, task.id);
         triggerReload();
         // O descarte apaga um registro que o `stopTask` já gravou como concluído
         // — e o TASK_STOPPED já fez a aba "Executadas" recarregar e mostrá-lo.

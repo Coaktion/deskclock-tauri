@@ -57,7 +57,11 @@ function makeTarget(overrides: Partial<TaskSendTarget> = {}) {
 }
 
 function makeLogRepo() {
-  return { markSent: vi.fn(async () => {}), findSentIds: vi.fn(async () => []) };
+  return {
+    markSent: vi.fn(async () => {}),
+    findSentIds: vi.fn(async () => []),
+    findSentAmong: vi.fn(async () => []),
+  };
 }
 
 describe("buildSendPayload", () => {

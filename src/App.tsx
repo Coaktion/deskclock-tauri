@@ -11,7 +11,7 @@ import { IntegrationsModalsHost } from "@presentation/components/IntegrationsMod
 import { RepositoriesProvider, useRepositories } from "@presentation/contexts/RepositoriesContext";
 import { useActiveWorkspaceId, WorkspaceProvider } from "@presentation/contexts/WorkspaceContext";
 import { RunningTaskProvider } from "@presentation/contexts/RunningTaskContext";
-import { TaskSwitchProvider } from "@presentation/contexts/TaskSwitchContext";
+import { RunningTaskUndoProvider } from "@presentation/contexts/RunningTaskUndoContext";
 import { TourProvider } from "@presentation/contexts/TourContext";
 import { useAppearanceSync } from "@presentation/hooks/useAppearanceSync";
 import { useAppRouter } from "@presentation/hooks/useAppRouter";
@@ -405,7 +405,7 @@ function AppInner() {
 
   return (
     <RunningTaskProvider config={config}>
-      <TaskSwitchProvider>
+      <RunningTaskUndoProvider>
         <TourProvider config={config}>
           <MainContent
             page={page}
@@ -418,7 +418,7 @@ function AppInner() {
             onOpenRequest={() => openTasksWith("edit")}
           />
         </TourProvider>
-      </TaskSwitchProvider>
+      </RunningTaskUndoProvider>
     </RunningTaskProvider>
   );
 }

@@ -120,6 +120,13 @@ Pendente (hoje) ou como Concluída?
 restaurando a tarefa em execução com o tempo correndo desde o início original. Reaproveitar o
 padrão de `useTaskUndo`/`useUndoableDelete`. Sem confirmação.
 
+**Decidido (2026-12-20):** depois da T1 a tarefa ativa é só o último trecho, e cancelar apagava só
+ele. Decisão do usuário: cancelar apaga **a execução inteira** (todos os trechos da cadeia
+`continuesTaskId`, como antes da T1), menos o que já foi enviado — a cadeia é cortada no último
+trecho presente no `task_integration_log` (caso do desfazer de troca enviada da T2). Desfazer
+restaura todos com os mesmos ids. Toast: **"Tarefa cancelada: <nome>"** ("Tarefa cancelada" sem
+nome), com Desfazer e Ctrl+Z pelo `UNDO_WINDOW_MS`.
+
 ### T5 — Histórico como fechamento: estado de envio e pendências
 
 **Entrega:** por registro, estado por integração ativa — não enviado · enviado em DD/MM ·
@@ -204,7 +211,7 @@ transporte automático. Recorrente e período não acumulam.
 
 - Testado pelo usuário no app e aprovado; três rodadas do reviewer (a última limpa).
 - O ▶ de outra linha troca (`PlayBlock "other"` = "Trocar para esta tarefa"); só `self` bloqueia.
-  O desfazer mora num `TaskSwitchProvider` por janela; o popup pede a troca por evento.
+  O desfazer mora num `TaskSwitchProvider` por janela (renomeado `RunningTaskUndoProvider` na T4); o popup pede a troca por evento.
 - `switchTask` devolve o que a troca fez (`TaskSwitch`); `switchToTask` é o mesmo sem desfazer, e
   API, link compartilhado e reuniões seguem com os toasts do envio. Só o controller da troca passa
   `onSynced`, que cala os toasts do envio e do descarte para juntá-los ao "Trocado de A para B".

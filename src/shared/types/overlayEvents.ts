@@ -24,6 +24,13 @@ export const OVERLAY_EVENTS = {
   TASK_SWITCH_REQUESTED: "tasks:switch-requested",
   /** Botão "Desfazer" do toast (outra janela) → a janela principal, que trocou. */
   TASK_SWITCH_UNDO: "tasks:switch-undo",
+  /**
+   * popup → main: o cancelar do popup. Roda na janela principal para o desfazer
+   * morar num lugar só, junto com o da troca.
+   */
+  TASK_CANCEL_REQUESTED: "tasks:cancel-requested",
+  /** Botão "Desfazer" do toast (outra janela) → a janela principal, que cancelou. */
+  TASK_CANCEL_UNDO: "tasks:cancel-undo",
   PROJECTS_CHANGED: "projects-changed",
   CATEGORIES_CHANGED: "categories-changed",
   CUSTOM_FIELDS_CHANGED: "custom-fields-changed",
@@ -72,6 +79,10 @@ export interface TaskStoppedPayload {
 export interface TaskSwitchRequestedPayload {
   requestId: string;
   input: TaskStartInput;
+}
+
+export interface TaskCancelRequestedPayload {
+  requestId: string;
 }
 
 /** Tipo de prompt de reunião: início do evento ou fim (ainda em andamento?). */

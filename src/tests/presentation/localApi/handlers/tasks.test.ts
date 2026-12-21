@@ -193,10 +193,19 @@ describe("tasks.pause, tasks.resume e tasks.toggle", () => {
   });
 
   it("cancel devolve 204 e cancela pelo contexto", async () => {
-    const deps = makeDeps({ running: { runningTask: makeTask() } });
+    const task = makeTask();
+    const deps = makeDeps({
+      running: { runningTask: task, cancelTask: vi.fn(async () => [task]) },
+    });
     const result = await dispatchLocalApiRequest(deps, "tasks.cancel", {});
     expect(result.status).toBe(204);
     expect(deps.running.cancelTask).toHaveBeenCalled();
+  });
+
+  it("cancel devolve 409 quando o trecho ativo já foi enviado e nada se apaga", async () => {
+    const deps = makeDeps({ running: { runningTask: makeTask() } });
+    const result = await dispatchLocalApiRequest(deps, "tasks.cancel", {});
+    expect(result.status).toBe(409);
   });
 });
 

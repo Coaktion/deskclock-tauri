@@ -273,8 +273,9 @@ pub async fn post_toggle(State(state): State<Arc<ApiState>>, body: Bytes) -> Res
     path = "/tasks/cancel",
     tag = "tasks",
     responses(
-        (status = 204, description = "Tarefa cancelada e removida"),
-        (status = 404, description = "Nenhuma tarefa ativa", body = ErrorResponse)
+        (status = 204, description = "Execução ativa cancelada e removida (todos os trechos, menos os já enviados)"),
+        (status = 404, description = "Nenhuma tarefa ativa", body = ErrorResponse),
+        (status = 409, description = "O trecho ativo já foi enviado e não pode ser cancelado", body = ErrorResponse)
     )
 )]
 pub async fn post_cancel(State(state): State<Arc<ApiState>>) -> Response {

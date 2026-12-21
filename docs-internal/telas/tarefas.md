@@ -14,7 +14,8 @@
 - Campo de hora de início editável — ao alterar, recalcula o timer.
 - **Botões:** Play/Pause | Stop | Edit | Cancel
 - **Edit:** Abre campos inline: Nome, Projeto (autocomplete), Categoria (autocomplete), Billable toggle. Botões: Salvar / Cancelar.
-- **Cancel:** Descarta a tarefa imediatamente, sem confirmação.
+- **Cancel:** Descarta a execução inteira imediatamente, sem confirmação, com toast de Desfazer e
+  `Ctrl+Z` (regras-de-negocio §6.1).
 - **Atalhos globais:** Se configurados, exibir abaixo como texto informativo (ex: "Ctrl+Shift+S para parar").
 
 #### A tarefa em execução na barra de título (fora da tela de Tarefas)
@@ -38,8 +39,8 @@ achado de relance.
   preenchimento obrigatório). A barra tem 32px e não cabe esse fluxo; reimplementá-lo seria uma
   segunda lógica de parada para divergir da primeira. O pedido viaja como `omniboxFocus: "stop"`, o
   mesmo canal do `"edit"` que o overlay usa.
-- **Cancelar descarta na hora**, sem confirmação (regra do produto), e fica separado do Parar por um
-  traço — o mesmo motivo do omnibox: o descarte não pode ficar a um pixel da ação que salva.
+- **Cancelar descarta na hora**, sem confirmação (regra do produto) e com Desfazer no toast, e
+  fica separado do Parar por um traço — o mesmo motivo do omnibox: o descarte não pode ficar a um pixel da ação que salva.
 - **O ⚡ da planejada de origem é o quinto controle**, entre o rótulo e o Pausar — age sobre a
   tarefa, então fica do lado das ações que salvam, e não além do traço. É o mesmo
   `PlannedActionsFlyout` das linhas, na variante `icon`: uma ação executa direto, duas ou mais abrem

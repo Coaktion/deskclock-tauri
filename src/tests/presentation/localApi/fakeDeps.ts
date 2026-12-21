@@ -146,7 +146,7 @@ export function makeDeps(overrides: { running?: Partial<RunningTaskOps> } = {}) 
     pauseTask: vi.fn(async (): Promise<Task | null> => null),
     resumeTask: vi.fn(async (): Promise<Task | null> => null),
     stopTask: vi.fn(async () => null),
-    cancelTask: vi.fn(async () => {}),
+    cancelTask: vi.fn(async (): Promise<Task[]> => []),
     updateActiveTask: vi.fn(async () => {}),
     ...overrides.running,
   };
@@ -172,6 +172,7 @@ export function makeDeps(overrides: { running?: Partial<RunningTaskOps> } = {}) 
     findSentIds: vi.fn(
       async (_integration: string, _start?: string, _end?: string): Promise<string[]> => []
     ),
+    findSentAmong: vi.fn(async (_ids: string[]): Promise<string[]> => []),
   } satisfies Record<keyof ITaskIntegrationLogRepository, unknown>;
 
   const exportProfileRepo = {

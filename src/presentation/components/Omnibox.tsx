@@ -4,6 +4,7 @@ import type { PlannedTask } from "@domain/entities/PlannedTask";
 import type { Project } from "@domain/entities/Project";
 import { actionsOfPlanned, indexPlannedById } from "@domain/utils/plannedActions";
 import { useRunningTask } from "@presentation/hooks/useRunningTask";
+import { useTaskCancel } from "@presentation/hooks/useTaskCancel";
 import { useTaskTimer } from "@presentation/hooks/useTaskTimer";
 import { useOmniboxDraft } from "@presentation/hooks/useOmniboxDraft";
 import { useTaskTextInterpretation } from "@presentation/hooks/useTaskTextInterpretation";
@@ -50,9 +51,9 @@ export function Omnibox({
     pauseTask,
     resumeTask,
     stopTask,
-    cancelTask,
     updateActiveTask,
   } = useRunningTask();
+  const { cancelTask } = useTaskCancel();
   const seconds = useTaskTimer(runningTask);
   const containerRef = useRef<HTMLDivElement>(null);
   const plannedIndex = useMemo(() => indexPlannedById(plannedTasks), [plannedTasks]);

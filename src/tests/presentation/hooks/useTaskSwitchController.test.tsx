@@ -74,7 +74,7 @@ beforeEach(() => {
 });
 
 function mount() {
-  return renderHook(() => useTaskSwitchController());
+  return renderHook(() => useTaskSwitchController(() => {}));
 }
 
 async function switchToB(result: ReturnType<typeof mount>["result"]) {

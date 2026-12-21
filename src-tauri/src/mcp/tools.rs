@@ -2509,10 +2509,12 @@ impl DeskClockMcp {
     #[tool(
         name = "cancel_task",
         description = "Discard the active task (running or paused) without saving it: \
-            its time is lost and nothing goes to the History. The discard is immediate \
-            and cannot be undone. Call it only when the user wants to throw the time \
-            away; to keep the time, use stop_task. Errors if there is no active task (so \
-            a repeated call only errors). Returns an empty object.",
+            its time is lost and nothing goes to the History. The whole execution goes, \
+            every segment left by pausing and resuming, except segments already sent to \
+            an integration. The discard is immediate and cannot be undone. Call it only \
+            when the user wants to throw the time away; to keep the time, use stop_task. \
+            Errors if there is no active task (so a repeated call only errors) or if the \
+            active segment itself was already sent. Returns an empty object.",
         annotations(
             read_only_hint = false,
             destructive_hint = true,

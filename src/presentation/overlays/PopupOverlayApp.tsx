@@ -11,7 +11,6 @@ import { startTask as startTaskUC } from "@domain/usecases/tasks/StartTask";
 import { pauseTask as pauseTaskUC } from "@domain/usecases/tasks/PauseTask";
 import { resumeTask as resumeTaskUC } from "@domain/usecases/tasks/ResumeTask";
 import { stopTask as stopTaskUC } from "@domain/usecases/tasks/StopTask";
-import { cancelTask as cancelTaskUC } from "@domain/usecases/tasks/CancelTask";
 import { updateTask as updateTaskUC } from "@domain/usecases/tasks/UpdateTask";
 import { applyRunningTaskEditToPlanned } from "@domain/usecases/plannedTasks/ApplyRunningTaskEditToPlanned";
 import { ConfigProvider, useAppConfig } from "@presentation/contexts/ConfigContext";
@@ -22,6 +21,7 @@ import {
   type OverlayConfigChangedPayload,
   type TaskStoppedPayload,
   type TaskSwitchRequestedPayload,
+  type TaskCancelRequestedPayload,
 } from "@shared/types/overlayEvents";
 import { useAppearanceSync } from "@presentation/hooks/useAppearanceSync";
 import { notifyTasksChanged } from "@shared/utils/taskSync";
@@ -323,17 +323,16 @@ function PopupOverlayAppInner() {
     [taskRepo, runningTask]
   );
 
+  /**
+   * O cancelar é pedido à janela principal, onde mora o desfazer (junto com o da
+   * troca). O `RUNNING_TASK_CHANGED` com `task: null` que ela emite limpa o popup.
+   */
   const handleCancel = useCallback(async () => {
     if (!runningTask) return;
-    await cancelTaskUC(taskRepo, runningTask.id);
-    activePlannedTaskId.current = null;
-    setActivePlannedTaskActions([]);
-    setRunningTask(null);
-    await emit(OVERLAY_EVENTS.RUNNING_TASK_CHANGED, {
-      task: null,
-      source: "overlay",
-    } satisfies RunningTaskChangedPayload);
-  }, [taskRepo, runningTask]);
+    await emit(OVERLAY_EVENTS.TASK_CANCEL_REQUESTED, {
+      requestId: generateUUID(),
+    } satisfies TaskCancelRequestedPayload);
+  }, [runningTask]);
 
   const handleUpdate = useCallback(
     async (input: {

@@ -132,7 +132,11 @@ export const toggleTask: LocalApiHandler = async (deps, params) => {
 
 export const cancelTask: LocalApiHandler = async (deps) => {
   if (!deps.running.runningTask) throw new NotFoundError("Nenhuma tarefa ativa");
-  await deps.running.cancelTask();
+  // Apaga a execução inteira, sem desfazer (como o delete da API). Vazio com
+  // tarefa ativa: o trecho ativo já foi enviado, e o que foi enviado não se apaga.
+  const deleted = await deps.running.cancelTask();
+  if (deleted.length === 0)
+    throw new ConflictError("A tarefa ativa já foi enviada e não pode ser cancelada.");
   return { status: 204, body: null };
 };
 

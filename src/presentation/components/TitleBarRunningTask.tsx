@@ -4,6 +4,7 @@ import { PlannedActionsFlyout } from "@presentation/components/PlannedActionsFly
 import { ExecutionDot, IconButton } from "@presentation/components/ui";
 import { usePlannedTaskActions } from "@presentation/hooks/usePlannedTaskActions";
 import { useRunningTask } from "@presentation/hooks/useRunningTask";
+import { useTaskCancel } from "@presentation/hooks/useTaskCancel";
 import { useTaskTimer } from "@presentation/hooks/useTaskTimer";
 import { formatHHMMSS } from "@shared/utils/time";
 
@@ -15,7 +16,8 @@ interface TitleBarRunningTaskProps {
 }
 
 export function TitleBarRunningTask({ onStopRequest, onOpenRequest }: TitleBarRunningTaskProps) {
-  const { runningTask, activePlannedTaskId, pauseTask, resumeTask, cancelTask } = useRunningTask();
+  const { runningTask, activePlannedTaskId, pauseTask, resumeTask } = useRunningTask();
+  const { cancelTask } = useTaskCancel();
   const seconds = useTaskTimer(runningTask);
   const actions = usePlannedTaskActions(runningPlannedTaskId(activePlannedTaskId, runningTask));
 

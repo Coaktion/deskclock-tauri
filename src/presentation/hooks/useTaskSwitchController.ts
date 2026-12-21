@@ -8,6 +8,7 @@ import { useRepositories } from "@presentation/contexts/RepositoriesContext";
 import { useRunningTask } from "@presentation/hooks/useRunningTask";
 import { UNDO_WINDOW_MS } from "@presentation/hooks/useUndoableDelete";
 import { useUndoShortcut } from "@presentation/hooks/useUndoShortcut";
+import type { ClaimUndoSlot } from "@presentation/hooks/useUndoSlot";
 import { OVERLAY_EVENTS, type TaskSwitchRequestedPayload } from "@shared/types/overlayEvents";
 import { showToast } from "@shared/utils/toast";
 import type { SyncOutcome } from "@presentation/hooks/usePostStopLogic";
@@ -25,12 +26,13 @@ interface PendingSwitch {
  * A troca de tarefa em um clique (§6.1): o ▶ de outra linha com uma tarefa
  * ativa conclui a ativa e inicia a nova, com desfazer pelo toast ou Ctrl+Z por
  * `UNDO_WINDOW_MS`. Só a última troca se desfaz — por isso há uma instância por
- * janela, no `TaskSwitchProvider`, e não uma por tela.
+ * janela, no `RunningTaskUndoProvider`, e não uma por tela; a vaga de desfazer
+ * é dividida com o cancelar (`useUndoSlot`).
  *
  * Atende também o ▶ do popup, que pede a troca por evento: as regras de parada
  * e o envio automático só vivem nesta janela.
  */
-export function useTaskSwitchController() {
+export function useTaskSwitchController(claimUndoSlot: ClaimUndoSlot) {
   const running = useRunningTask();
   const { taskRepo, plannedTaskRepo } = useRepositories();
   const pendingRef = useRef<PendingSwitch | null>(null);
@@ -89,7 +91,7 @@ export function useTaskSwitchController() {
         },
       });
       if (!result?.previous) return result?.task ?? null;
-      clearPending();
+      claimUndoSlot(clearPending);
       pendingRef.current = {
         previous: result.previous,
         previousPlannedTaskId: result.previousPlannedTaskId,
@@ -108,7 +110,7 @@ export function useTaskSwitchController() {
       );
       return result.task;
     },
-    [clearPending]
+    [clearPending, claimUndoSlot]
   );
 
   useEffect(() => {

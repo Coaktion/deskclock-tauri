@@ -32,7 +32,11 @@ describe("loadTaskSendDays", () => {
         makeTask({ id: "c", status: "running" }),
       ]),
     };
-    const logRepo = { markSent: vi.fn(), findSentIds: vi.fn(async () => ["b"]) };
+    const logRepo = {
+      markSent: vi.fn(),
+      findSentIds: vi.fn(async () => ["b"]),
+      findSentAmong: vi.fn(async () => []),
+    };
 
     const { dayGroups, sentIds } = await loadTaskSendDays(
       taskRepo as never,

@@ -36,4 +36,15 @@ export class TaskIntegrationLogRepository implements ITaskIntegrationLogReposito
     );
     return rows.map((r) => r.task_id);
   }
+
+  async findSentAmong(taskIds: UUID[]): Promise<UUID[]> {
+    if (taskIds.length === 0) return [];
+    const db = await getDb();
+    const placeholders = taskIds.map((_, i) => `$${i + 1}`).join(", ");
+    const rows = await db.select<{ task_id: string }[]>(
+      `SELECT DISTINCT task_id FROM task_integration_log WHERE task_id IN (${placeholders})`,
+      taskIds
+    );
+    return rows.map((r) => r.task_id);
+  }
 }
