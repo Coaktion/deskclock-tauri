@@ -1,7 +1,7 @@
 # Esconder o overlay em tela cheia
 
-> **Status:** implementado (2026-12-21). Falta o roteiro no Windows, que é a única verificação de
-> `windows.rs`.
+> **Status:** implementado e aprovado no Windows pelo usuário (2026-12-21). Commitado na branch
+> `feat/overlay-fullscreen`, sem merge nem push.
 
 ## Problema
 
@@ -113,7 +113,10 @@ o CI roda os testes no Ubuntu, e a verificação é o roteiro.
 ## Andamento
 
 - 2026-12-21: plano escrito e aprovado; passos 1 a 6 implementados, com os comandos automáticos do 7.
-  Reviewer: PASS. **Próximo passo:** commit, build no Windows e o roteiro acima.
+  Reviewer: PASS. Commits `4384d0d` (feature) e `4c2f51d` (o timer do Win+D, que ficava rodando a
+  cada Win+D, agora para depois de disparar uma vez).
+- 2026-12-21: build local no Windows instalado e aprovado pelo usuário no roteiro.
+  **Próximo passo:** merge em `develop` e `main` e push, só quando o usuário pedir.
 
 ### Desvios e decisões da implementação
 
