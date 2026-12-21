@@ -216,7 +216,7 @@ depois da última tecla no nome, campo vazio também busca, Enter segue imediato
 | T7 Lançamento manual e lacunas   | feito    | cdee4a0 | D7 decidida; lacunas numa faixa do dia           |
 | T8 Rede contra esquecimento      | feito    | 8fed602 | D8 decidida; notificação pelo Rust + AUMID       |
 | T9 Planejadas atrasadas          | pendente | —       | —                                                |
-| T10 Ajustes pequenos             | pendente | —       | —                                                |
+| T10 Ajustes pequenos             | feito    | fb54c48 | forma decidida; eixo ajustado aos dados          |
 
 **T1 (2026-12-20), achados e pendências:**
 
@@ -300,5 +300,21 @@ depois da última tecla no nome, campo vazio também busca, Enter segue imediato
   `show_notification` e o registro do AUMID sem teste unitário (precisam de `AppHandle`/registro do
   Windows); `App.tsx` segue acima do limite (449 linhas, já estava).
 
-**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T10
-(ajustes pequenos, sem decisão em aberto) ou T9 (planejadas atrasadas, sem decisão em aberto).
+**T10 (2026-12-21), achados e pendências:**
+
+- Aprovado pelo usuário pelo roteiro (sem teste no build do Windows); reviewer PASS sem bloqueios.
+  Forma decidida na própria task; telas em `telas/historico.md` e `telas/overlays.md`.
+- A busca enquanto digita expôs uma corrida antiga: busca lenta e velha sobrescrevia a nova. O
+  `search` do `useHistory` agora guarda um contador e só a última busca pedida escreve o resultado.
+- `useDebouncedCallback` (`run`/`cancel`) é o primeiro hook de debounce do projeto; os timers
+  inline de `useStartupWindow` e `useOverlayDrag` poderiam usá-lo (fora de escopo).
+- Sem nenhuma tarefa encerrada no resultado, o eixo cai no 6h–22h antigo. O rótulo da pista é
+  "Seg 15" (sem ponto), e o cabeçalho da lista segue "Seg.".
+- Dívidas: o guarda de busca velha não tem teste (o `useHistory` não tem harness, lacuna anterior);
+  `HistoryTimelineModal` usa `task.endTime!` confiando no filtro de `timelineLayout` (dá para levar
+  início/fim já estreitados no `TimelineBar`); `startHour`/`endHour` do layout só servem aos testes;
+  verificação visual nos 2 modos × 4 acentos e do eixo `sticky` com muitos dias não foi feita.
+
+**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T9
+(planejadas atrasadas, sem decisão em aberto). T3 e T5 têm decisão em aberto; T6 fica melhor
+depois da T5.
