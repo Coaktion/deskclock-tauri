@@ -183,7 +183,7 @@ transporte automático. Recorrente e período não acumulam.
 | T4 Cancelar com desfazer         | pendente | —       | —                                                |
 | T5 Histórico: envio e pendências | pendente | —       | decisão sobre reenvio                            |
 | T6 Edição em lote                | pendente | —       | melhor depois de T5                              |
-| T7 Lançamento manual e lacunas   | pendente | —       | D7 em aberto; lacunas confiáveis só depois de T1 |
+| T7 Lançamento manual e lacunas   | feito    | cdee4a0 | D7 decidida; lacunas numa faixa do dia           |
 | T8 Rede contra esquecimento      | pendente | —       | D8 em aberto                                     |
 | T9 Planejadas atrasadas          | pendente | —       | —                                                |
 | T10 Ajustes pequenos             | pendente | —       | —                                                |
@@ -213,6 +213,25 @@ transporte automático. Recorrente e período não acumulam.
   enviada deixa A marcada como enviada no log (o trecho novo é que leva o resto) — a T5 decide como
   mostrar isso; o ▶ das planejadas e o "Repetir" do popup não repassam `customValues` (anterior).
 
-**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T7
-(lacunas no lançamento manual, D7 em aberto) ou T4 (cancelar com desfazer, que pode reaproveitar o
-`useUndoShortcut` e o padrão do desfazer da troca).
+**T7 (2026-12-20), achados e pendências:**
+
+- Testado pelo usuário no app e aprovado; três rodadas do reviewer (a última limpa).
+- A primeira versão (lacuna como linha da lista) foi rejeitada no teste — ver "Revisto" na T7. A
+  faixa do dia é `RetroactiveDayStrip` + `useDayStripDrag`; a matemática, `DayTimeline.ts` e
+  `DayStrip.ts` (puros, testados).
+- Duas armadilhas que derrubaram a tela ou mentiram: (1) montar ISO durante o render com dado ainda
+  não carregado (data `""`) ou hora malformada do deeplink (`start=9`) lança `RangeError` — no
+  render use os helpers que devolvem `NaN`/`null` (`localMs`, `formIntervalMs`), nunca
+  `buildLocalISO`/`buildTaskInterval`; (2) tarefa do cronômetro tem segundos, e lacuna cortada no
+  minuto acusava sobreposição falsa — bordas arredondadas para dentro do minuto.
+- `workdayStart`/`workdayEnd` já existem (Configurações, API, MCP): a T8 só acrescenta os dias.
+- Dívidas: `RetroactivePage.tsx` com 542 linhas (era 586; a seção "Planejadas para este dia" é a
+  próxima a extrair); `GeralTab.tsx` no limite de 15 `useState`; hoje, o início sugerido é o
+  minuto atual truncado — parar o timer às 15:42:30 e abrir a tela no mesmo minuto acusa 30 s de
+  sobreposição; a lacuna de hoje só recorta o "agora" ao recarregar a lista; o deeplink de
+  lançamento não valida `start`/`end` no Rust (`lib.rs`), só deixou de derrubar a tela.
+
+**Próximo passo:** escolher uma task pendente e seguir "Como cada sessão trabalha". Sugestão: T4
+(cancelar com desfazer, sem decisão em aberto, reaproveita o `useUndoShortcut` e o padrão do
+desfazer da troca) ou T8 (rede contra esquecimento; a jornada já existe, D8 continua em aberto
+quanto a dias, padrões e tipo de aviso).
