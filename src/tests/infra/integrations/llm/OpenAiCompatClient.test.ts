@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LlmMessage } from "@domain/integrations/ILlmApi";
 import { OpenAiCompatClient } from "@infra/integrations/llm/OpenAiCompatClient";
+import { findLlmProvider } from "@infra/integrations/llm/providers";
 import {
   LlmAuthError,
   LlmEmptyResponseError,
@@ -332,6 +333,20 @@ describe("OpenAiCompatClient", () => {
   });
 
   describe("listModels", () => {
+    it("envia o anthropic-version que o preset da Anthropic exige", async () => {
+      mockInvoke.mockResolvedValue({ status: 200, body: { data: [] }, headers: {} });
+
+      const preset = findLlmProvider("anthropic");
+      await makeClient({
+        baseUrl: preset?.baseUrl,
+        modelsHeaders: preset?.modelsHeaders,
+      }).listModels();
+
+      const { args } = lastCall();
+      expect(args.url).toBe("https://api.anthropic.com/v1/models");
+      expect(args.headers).toEqual({ "anthropic-version": "2023-06-01" });
+    });
+
     it("devolve os ids de data[] pelo GET /models", async () => {
       mockInvoke.mockResolvedValue({
         status: 200,

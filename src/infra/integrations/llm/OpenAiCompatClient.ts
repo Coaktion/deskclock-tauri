@@ -20,6 +20,7 @@ export interface OpenAiCompatConfig {
   apiKey: string;
   model: string;
   extras?: Record<string, unknown>;
+  modelsHeaders?: Record<string, string>;
 }
 
 /**
@@ -34,12 +35,14 @@ export class OpenAiCompatClient implements ILlmApi {
   private readonly apiKey: string;
   private readonly model: string;
   private readonly extras: Record<string, unknown>;
+  private readonly modelsHeaders?: Record<string, string>;
 
   constructor(config: OpenAiCompatConfig) {
     this.baseUrl = normalizeBaseUrl(config.baseUrl);
     this.apiKey = config.apiKey;
     this.model = config.model;
     this.extras = config.extras ?? {};
+    this.modelsHeaders = config.modelsHeaders;
   }
 
   async complete(messages: LlmMessage[]): Promise<LlmCompletion> {
@@ -77,7 +80,10 @@ export class OpenAiCompatClient implements ILlmApi {
    * mostrá-los como a cota do modelo escolhido seria mentira barata.
    */
   async listModels(): Promise<string[]> {
-    const res = await this.request("get_bearer_json", { url: `${this.baseUrl}/models` });
+    const res = await this.request("get_bearer_json", {
+      url: `${this.baseUrl}/models`,
+      headers: this.modelsHeaders,
+    });
     const data = asRecord(res.body)?.data;
     if (!Array.isArray(data)) return [];
     return data
