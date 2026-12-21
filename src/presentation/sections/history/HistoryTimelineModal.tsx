@@ -1,25 +1,20 @@
 import type { Project } from "@domain/entities/Project";
-import type { Task } from "@domain/entities/Task";
 import { Modal } from "@presentation/components/ui";
 import type { DayGroup } from "@presentation/hooks/useHistory";
 import { getProjectColor } from "@shared/utils/projectColor";
-import { formatHHMMSS } from "@shared/utils/time";
+import { formatDurationShort, formatHHMMSS, formatTimeOfDay } from "@shared/utils/time";
 
 import { projectColorOf } from "./projectColorOf";
+import { buildTimelineLayout } from "./timelineLayout";
 
 const cardClass = "bg-surface border border-border-subtle rounded-card";
 const eyebrowClass = "text-overline uppercase text-fg-muted";
+const laneRowClass = "grid grid-cols-[3rem_1fr_2.5rem] items-center gap-2";
 
-function Timeline({ tasks, projects }: { tasks: Task[]; projects: Project[] }) {
-  const parseMinutes = (iso: string) => {
-    const d = new Date(iso);
-    return d.getHours() * 60 + d.getMinutes();
-  };
-  const dayStart = 6 * 60;
-  const dayEnd = 22 * 60;
-  const dayRange = dayEnd - dayStart;
-
+function Timeline({ groups, projects }: { groups: DayGroup[]; projects: Project[] }) {
+  const tasks = groups.flatMap((g) => g.tasks);
   const totalSeconds = tasks.reduce((s, t) => s + (t.durationSeconds ?? 0), 0);
+  const { ticks, lanes } = buildTimelineLayout(groups);
 
   return (
     <div className={`${cardClass} p-3`}>
@@ -44,40 +39,46 @@ function Timeline({ tasks, projects }: { tasks: Task[]; projects: Project[] }) {
             ))}
         </div>
       </div>
-      {/* A pista é `raised` e não `canvas` porque tem de destacar do cartão nos
-          dois modos: no claro a superfície é branca e o canvas quase branco. */}
-      <div className="relative h-11 bg-raised rounded-control overflow-hidden">
-        {tasks.map((task) => {
-          if (!task.endTime) return null;
-          const start = parseMinutes(task.startTime);
-          const end = parseMinutes(task.endTime);
-          const left = Math.max(0, ((start - dayStart) / dayRange) * 100);
-          const width = Math.max(0.5, ((end - start) / dayRange) * 100);
-          const color = projectColorOf(projects, task.projectId);
-          const startStr = new Date(task.startTime).toLocaleTimeString("pt-BR", {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-          const endStr = new Date(task.endTime).toLocaleTimeString("pt-BR", {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-          return (
-            <div
-              key={task.id}
-              className="absolute top-1 bottom-1 rounded-sm"
-              style={{ left: `${left}%`, width: `${width}%`, backgroundColor: color }}
-              title={`${task.name ?? "(sem nome)"} · ${startStr}–${endStr}`}
-            />
-          );
-        })}
-      </div>
-      <div className="flex justify-between mt-1">
-        {[6, 8, 10, 12, 14, 16, 18, 20, 22].map((h) => (
-          <span key={h} className="text-xs font-mono tabular-nums text-fg-muted">
-            {String(h).padStart(2, "0")}h
-          </span>
+      {/* Uma pista por dia com registro, na ordem da lista. As colunas laterais
+          se repetem na linha do eixo, vazias, para as horas caírem sob as pistas. */}
+      <div className="flex flex-col gap-1">
+        {lanes.map((lane) => (
+          <div key={lane.dateISO} className={laneRowClass}>
+            <span className="text-micro font-mono tabular-nums text-fg-muted">{lane.label}</span>
+            {/* A pista é `raised` e não `canvas` porque tem de destacar do cartão
+                nos dois modos: no claro a superfície é branca e o canvas quase branco. */}
+            <div className="relative h-4 bg-raised rounded-chip overflow-hidden">
+              {lane.bars.map(({ task, leftPct, widthPct }) => (
+                <div
+                  key={task.id}
+                  className="absolute top-0.5 bottom-0.5 rounded-sm"
+                  style={{
+                    left: `${leftPct}%`,
+                    width: `${widthPct}%`,
+                    backgroundColor: projectColorOf(projects, task.projectId),
+                  }}
+                  title={`${task.name ?? "(sem nome)"} · ${formatTimeOfDay(task.startTime)}–${formatTimeOfDay(task.endTime!)}`}
+                />
+              ))}
+            </div>
+            <span className="text-micro font-mono tabular-nums text-fg-secondary text-right">
+              {formatDurationShort(lane.totalSeconds)}
+            </span>
+          </div>
         ))}
+        {/* Grudado no pé do corpo do modal: com muitos dias as pistas rolam, e o
+            eixo continua à vista para dar a hora de qualquer uma delas. */}
+        <div className={`${laneRowClass} sticky bottom-0 bg-surface pt-1`}>
+          <span />
+          <div className="flex justify-between">
+            {ticks.map((h) => (
+              <span key={h} className="text-xs font-mono tabular-nums text-fg-muted">
+                {String(h).padStart(2, "0")}h
+              </span>
+            ))}
+          </div>
+          <span />
+        </div>
       </div>
     </div>
   );
@@ -140,7 +141,6 @@ function ProjectDistribution({ groups, projects }: { groups: DayGroup[]; project
 
 interface HistoryTimelineModalProps {
   groups: DayGroup[];
-  tasks: Task[];
   projects: Project[];
   onClose: () => void;
 }
@@ -151,16 +151,11 @@ interface HistoryTimelineModalProps {
  * topo da lista, o detalhe passou a abrir do quinto cartão da faixa — é
  * consulta ocasional, e não precisa disputar a tela com as entradas.
  */
-export function HistoryTimelineModal({
-  groups,
-  tasks,
-  projects,
-  onClose,
-}: HistoryTimelineModalProps) {
+export function HistoryTimelineModal({ groups, projects, onClose }: HistoryTimelineModalProps) {
   return (
     <Modal title="Linha do tempo e projetos" size="xl" onClose={onClose}>
       <div className="grid grid-cols-[1.5fr_1fr] gap-3 items-start">
-        <Timeline tasks={tasks} projects={projects} />
+        <Timeline groups={groups} projects={projects} />
         <ProjectDistribution groups={groups} projects={projects} />
       </div>
     </Modal>

@@ -6,6 +6,8 @@ import { useTaskTimer } from "@presentation/hooks/useTaskTimer";
 import { formatHHMMSS, todayISO } from "@shared/utils/time";
 import { ListTodo } from "lucide-react";
 
+import { compactOverlayTitle } from "./compactOverlayTitle";
+
 interface CompactOverlayContentProps {
   runningTask: Task | null;
   isPopupOpen: boolean;
@@ -61,10 +63,7 @@ export function CompactOverlayContent({
     <div
       data-tauri-drag-region
       className={`flex flex-col w-full h-full ${maxW} ${maxH} m-auto absolute inset-0 cursor-move bg-surface border shadow-xl transition-colors duration-200 ${rounded} ${borderClass}`}
-      title={
-        (hasTask ? "Ver tarefa em execução" : "Ver tarefas planejadas") +
-        (showWorkspace ? ` — ${activeWorkspace!.name}` : "")
-      }
+      title={compactOverlayTitle(runningTask, showWorkspace ? activeWorkspace!.name : null)}
     >
       <button
         onMouseDown={onMouseDown}

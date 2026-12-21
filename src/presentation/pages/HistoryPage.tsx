@@ -11,6 +11,7 @@ import {
 } from "@presentation/components/ui";
 import { useWorkspaces } from "@presentation/contexts/WorkspaceContext";
 import { useCategories } from "@presentation/hooks/useCategories";
+import { useDebouncedCallback } from "@presentation/hooks/useDebouncedCallback";
 import { useHistory, type QuickFilter } from "@presentation/hooks/useHistory";
 import { usePlannedTasksForWorkspace } from "@presentation/hooks/usePlannedTasks";
 import { useProjects } from "@presentation/hooks/useProjects";
@@ -72,7 +73,13 @@ export function HistoryPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A busca por nome roda enquanto se digita, 300 ms depois da última tecla. O
+  // callback lê `filters` do render em que dispara — já com o nome novo, e com
+  // qualquer outro filtro que tenha mudado no meio.
+  const nameSearch = useDebouncedCallback(() => void search(filters), 300);
+
   function handleSearch() {
+    nameSearch.cancel();
     void search(filters);
   }
 
@@ -84,6 +91,7 @@ export function HistoryPage() {
     setQuick(quick);
     if (quick === "custom") setAdvancedOpen(true);
     else setAdvancedOpen(false);
+    nameSearch.cancel();
     void search({ ...filters, quick });
   }
 
@@ -158,7 +166,10 @@ export function HistoryPage() {
           )}
           <SearchInput
             value={filters.name}
-            onChange={(v) => updateFilter("name", v)}
+            onChange={(v) => {
+              updateFilter("name", v);
+              nameSearch.run();
+            }}
             placeholder="Buscar por nome…"
             ariaLabel="Buscar por nome"
             className="flex-1 ml-1"
@@ -277,7 +288,6 @@ export function HistoryPage() {
       {timelineOpen && (
         <HistoryTimelineModal
           groups={groups}
-          tasks={allTasks}
           projects={projects}
           onClose={() => setTimelineOpen(false)}
         />

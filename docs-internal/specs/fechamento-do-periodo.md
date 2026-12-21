@@ -196,6 +196,13 @@ transporte automático. Recorrente e período não acumulam.
 **Entrega:** nome da tarefa no tooltip do overlay compacto; busca do Histórico enquanto digita
 (debounce); linha do tempo do Histórico com uma pista por dia.
 
+**Forma (decidida pelo usuário em 2026-12-21):** uma pista fina por **dia com registro** (dia sem
+registro não vira pista vazia), na ordem da lista, com o rótulo do dia à esquerda e o total do dia à
+direita; um eixo de horas só, embaixo, **ajustado aos dados** (da hora cheia do início mais cedo à
+do fim mais tarde do resultado), para nada ser cortado; o modal rola se houver muitos dias. Tooltip
+do compacto: nome da tarefa ("Tarefa sem nome" se vazio) mais o workspace, como hoje. Busca: 300 ms
+depois da última tecla no nome, campo vazio também busca, Enter segue imediato.
+
 ## Andamento
 
 | Task                             | Status   | Commit  | Observação                                       |

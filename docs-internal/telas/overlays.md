@@ -30,6 +30,7 @@
 - **Estado paused**: indicador visual de pausa.
 - **O número pesa 500** — cronômetro e contador —, como todo numérico da escala (skill `design-system`: 400 para texto lido, 500 para clicável ou numérico). Esteve em 600 e **nada reprovava**: `fontWeights.test.ts` afirma só o conjunto {400, 500, 600}, e não existe nó do overlay compacto em `docs-internal/design-spec/` — então nenhuma trava mede este componente, e a verificação é a inspeção em 2 modos × 4 acentos. O par de referência é o cronômetro do popup (`PopupOverlayContent`, `display/timer`, 500): é o mesmo valor lido nas duas janelas, uma logo depois da outra, e divergir de peso ali se vê.
 - **Clique:** abre o Popup Flyout.
+- **Tooltip (`title`):** com tarefa em execução ou pausada, o **nome dela** ("Tarefa sem nome" se vazio); sem tarefa, "Ver tarefas planejadas". Com mais de um workspace, os dois ganham " — <workspace>". Composto por `compactOverlayTitle` (T10, 2026-12-21).
 - **Grip bar** para arraste, com snap-to-grid opcional.
 - **Workspace:** com mais de um workspace, a cor do ativo aparece como duas faixas nas bordas do botão, com o miolo aberto pelo fundo do ícone. Some quando só existe um.
 

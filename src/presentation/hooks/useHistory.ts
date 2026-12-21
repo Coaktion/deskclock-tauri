@@ -137,11 +137,16 @@ export function useHistory() {
   // Pelo mesmo motivo, recarregar repete a busca que rodou: com `filters`, excluir
   // uma linha com o campo Nome editado e não buscado trocaria a lista inteira.
   const lastSearchedRef = useRef<HistoryFilters>(INITIAL_FILTERS);
+  // A busca enquanto se digita dispara várias em sequência; só a última pedida
+  // pode escrever o resultado, senão uma consulta lenta e velha sobrescreve a nova.
+  const searchSeqRef = useRef(0);
 
   const search = useCallback(
     async (f: HistoryFilters) => {
       lastSearchedRef.current = f;
+      const seq = ++searchSeqRef.current;
       const range = await resolveRange(taskRepo, f, workspaceId, weekStartsOn);
+      if (seq !== searchSeqRef.current) return;
       setSearchedQuick(f.quick);
       if (!range) {
         setGroups([]);
@@ -158,6 +163,7 @@ export function useHistory() {
         billable: f.billable === "all" ? undefined : f.billable === "yes",
         workspaceId,
       });
+      if (seq !== searchSeqRef.current) return;
       setGroups(groupByDay(tasks));
       setTotals(getHistoryTotals(tasks));
       setSearched(true);

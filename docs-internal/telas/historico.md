@@ -30,6 +30,12 @@
 > partir do `searchedQuick` — **o filtro da busca que rodou**, e não o que está na tela: o painel
 > avançado muda `filters.quick` sem buscar. A mensagem chega ao `HistoryTasksTab` por prop, porque
 > a aba foi extraída justamente para não guardar estado de filtro.
+- **Busca por nome enquanto digita** (T10, 2026-12-21): a busca roda **300 ms depois da última
+  tecla** no campo de nome, com os filtros como estão no disparo; apagar o campo também busca. Enter
+  segue imediato e descarta a busca agendada, e trocar de pílula também — senão a mesma busca
+  rodaria duas vezes. O adiamento é o `useDebouncedCallback` (`presentation/hooks`), que dispara a
+  versão mais recente do callback e limpa o timer ao desmontar. Os outros filtros continuam
+  esperando Enter ou "Buscar".
 - **Avançados:** Período início/fim, Nome, Projeto, Categoria, Billable.
 - **Botões:** Buscar | Exportar resultados.
 - **Os dois blocos de filtro rolam com o resultado.** Só o `PageHeader` fica fixo: a tela tem um
@@ -70,6 +76,17 @@ seletor de abas. Abaixo dela, direto, a lista de entradas (`HistoryTasksTab`).
   é um botão: abre `HistoryTimelineModal` (`Modal size="xl"`), com a linha do tempo e a
   distribuição por projeto que eram a aba KPIs. É consulta ocasional, e por isso não disputa a tela
   com as entradas.
+
+> **A linha do tempo tem uma pista por dia** (T10, 2026-12-21, forma decidida pelo usuário). Uma
+> pista fina por **dia com registro** — dia sem registro não vira pista vazia —, na ordem da lista,
+> com o dia à esquerda (`Seg 15`) e o total do dia à direita (`1h30`). O eixo de horas é um só,
+> embaixo, **ajustado aos dados**: da hora cheia do início mais cedo à do fim mais tarde do
+> resultado, para nada ser cortado; rótulos de hora em hora até 8h de faixa, senão de duas em duas,
+> com a faixa fechando num múltiplo do passo. Tarefa que atravessa a meia-noite para no fim da
+> pista do dia em que começou; tarefa sem fim não desenha barra. Com muitos dias o corpo do modal
+> rola e o eixo fica grudado no pé (`sticky bottom-0`). A conta mora em
+> `sections/history/timelineLayout.ts`, pura e testada. Antes era uma pista só, de 6h a 22h fixos,
+> com as tarefas de todos os dias sobrepostas.
 
 > **Já foram três abas** (Tarefas · KPIs · Resumo, de 2026-08-28 a 2026-12-04). A aba KPIs
 > escondia os totalizadores atrás de um clique, e eles são o número que se quer ver sempre; a
