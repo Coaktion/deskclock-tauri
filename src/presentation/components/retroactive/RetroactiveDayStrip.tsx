@@ -7,11 +7,12 @@ import {
   type TimeRange,
 } from "@domain/usecases/tasks/DayStrip";
 import { hhmmOf, intervalOf, type DayGap } from "@domain/usecases/tasks/DayTimeline";
-import { useDayStripDrag } from "@presentation/hooks/useDayStripDrag";
+import { useDayStripDrag, type DayStripDragPreview } from "@presentation/hooks/useDayStripDrag";
 import { getProjectColor } from "@shared/utils/projectColor";
 import { formatDurationShort, formatRegisteredTimeRange } from "@shared/utils/time";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useRef } from "react";
+import { createPortal } from "react-dom";
 
 export interface RetroactiveDayStripProps {
   /** `null` antes do dia carregar ou sem jornada nem apontamento: nada a desenhar. */
@@ -40,6 +41,28 @@ function tickAlign(i: number, count: number): string {
   return "-translate-x-1/2";
 }
 
+/** Perto da borda direita da janela o rótulo passa para a esquerda do cursor. */
+const FLIP_MARGIN_PX = 96;
+
+/**
+ * A duração do trecho em arraste, colada ao cursor — é ela que diz se já deu
+ * 1h30 sem tirar o olho da faixa. Portal porque o trilho é `overflow-hidden`.
+ */
+function DragDurationLabel({ preview }: { preview: DayStripDragPreview }) {
+  const { range, clientX, clientY } = preview;
+  const flip = clientX > window.innerWidth - FLIP_MARGIN_PX;
+  return createPortal(
+    <div
+      data-testid="day-strip-drag-duration"
+      className={`fixed z-[9999] pointer-events-none -mt-2 -translate-y-full rounded-chip border border-border-subtle bg-raised px-2 py-1 text-micro font-mono font-medium tabular-nums text-fg shadow-(--shadow-overlay) ${flip ? "-ml-3 -translate-x-full" : "ml-3"}`}
+      style={{ left: clientX, top: clientY }}
+    >
+      {formatDurationShort((range.endMs - range.startMs) / 1000)}
+    </div>,
+    document.body
+  );
+}
+
 /**
  * A faixa do dia do Lançamento Manual (T7): apontamentos como blocos cheios,
  * lacunas hachuradas, e a seleção que espelha o Início–Fim do formulário.
@@ -61,7 +84,7 @@ export function RetroactiveDayStrip({
     const { startHHMM, durationSeconds } = rangeToInterval(range);
     onSelect(startHHMM, durationSeconds);
   };
-  const { draft, gapHandlers } = useDayStripDrag({ span, trackRef, onCommit: commit });
+  const { draft, preview, gapHandlers } = useDayStripDrag({ span, trackRef, onCommit: commit });
   if (!span) return null;
 
   const band = draft ?? selection;
@@ -137,6 +160,7 @@ export function RetroactiveDayStrip({
           />
         )}
       </div>
+      {preview && <DragDurationLabel preview={preview} />}
       <div className="relative h-4 mt-1" aria-hidden>
         {ticks.map((t, i) => (
           <span

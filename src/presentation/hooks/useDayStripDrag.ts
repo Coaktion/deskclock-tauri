@@ -16,6 +16,13 @@ interface DragState {
   moved: boolean;
 }
 
+/** O trecho em arraste e onde o cursor está, em coordenadas da janela. */
+export interface DayStripDragPreview {
+  range: TimeRange;
+  clientX: number;
+  clientY: number;
+}
+
 interface UseDayStripDragOptions {
   span: TimeRange | null;
   trackRef: RefObject<HTMLElement | null>;
@@ -33,7 +40,7 @@ interface UseDayStripDragOptions {
  */
 export function useDayStripDrag({ span, trackRef, onCommit }: UseDayStripDragOptions) {
   const drag = useRef<DragState | null>(null);
-  const [draft, setDraft] = useState<TimeRange | null>(null);
+  const [preview, setPreview] = useState<DayStripDragPreview | null>(null);
 
   function timeAtClientX(clientX: number): number | null {
     const rect = trackRef.current?.getBoundingClientRect();
@@ -48,7 +55,7 @@ export function useDayStripDrag({ span, trackRef, onCommit }: UseDayStripDragOpt
 
   function end() {
     drag.current = null;
-    setDraft(null);
+    setPreview(null);
   }
 
   function gapHandlers(gap: TimeRange) {
@@ -71,7 +78,8 @@ export function useDayStripDrag({ span, trackRef, onCommit }: UseDayStripDragOpt
         if (!d) return;
         if (!d.moved && Math.abs(e.clientX - d.startX) < DRAG_THRESHOLD_PX) return;
         d.moved = true;
-        setDraft(draftFor(d, e.clientX));
+        const range = draftFor(d, e.clientX);
+        setPreview(range && { range, clientX: e.clientX, clientY: e.clientY });
       },
       onPointerUp(e: ReactPointerEvent<HTMLElement>) {
         const d = drag.current;
@@ -83,5 +91,5 @@ export function useDayStripDrag({ span, trackRef, onCommit }: UseDayStripDragOpt
     };
   }
 
-  return { draft, gapHandlers };
+  return { draft: preview?.range ?? null, preview, gapHandlers };
 }

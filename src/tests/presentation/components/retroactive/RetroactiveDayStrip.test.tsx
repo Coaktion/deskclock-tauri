@@ -37,7 +37,11 @@ function stripProps(date: string, overrides: Partial<Props> = {}): Props {
   };
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("RetroactiveDayStrip", () => {
   it("antes do dia carregar (data vazia) não desenha nada e não lança", () => {
@@ -59,6 +63,40 @@ describe("RetroactiveDayStrip", () => {
     fireEvent.pointerUp(gap, { button: 0, pointerId: 1, clientX: 10 });
     expect(props.onSelect).toHaveBeenCalledTimes(1);
     expect(props.onSelect).toHaveBeenCalledWith("09:00", 9 * 3600);
+  });
+
+  it("arrastando, mostra a duração do trecho junto ao cursor e some ao soltar", () => {
+    // O jsdom não tem PointerEvent, e sem ele o fireEvent descarta clientX/Y.
+    vi.stubGlobal("PointerEvent", MouseEvent);
+    // Jornada 09:00–18:00 num trilho de 540px: 1px = 1 min.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      width: 540,
+    } as DOMRect);
+    render(<RetroactiveDayStrip {...stripProps(DATE)} />);
+    const gap = screen.getByRole("button", { name: /Sem registro/ });
+    fireEvent.pointerDown(gap, { button: 0, pointerId: 1, clientX: 0 });
+    expect(screen.queryByTestId("day-strip-drag-duration")).toBeNull();
+    fireEvent.pointerMove(gap, { pointerId: 1, clientX: 90, clientY: 40 });
+    const label = screen.getByTestId("day-strip-drag-duration");
+    expect(label.textContent).toBe("1h30");
+    expect(label.style.left).toBe("90px");
+    expect(label.style.top).toBe("40px");
+    fireEvent.pointerUp(gap, { button: 0, pointerId: 1, clientX: 90 });
+    expect(screen.queryByTestId("day-strip-drag-duration")).toBeNull();
+  });
+
+  it("perto da borda direita da janela, o rótulo passa para a esquerda do cursor", () => {
+    vi.stubGlobal("PointerEvent", MouseEvent);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      left: 0,
+      width: 540,
+    } as DOMRect);
+    render(<RetroactiveDayStrip {...stripProps(DATE)} />);
+    const gap = screen.getByRole("button", { name: /Sem registro/ });
+    fireEvent.pointerDown(gap, { button: 0, pointerId: 1, clientX: 0 });
+    fireEvent.pointerMove(gap, { pointerId: 1, clientX: window.innerWidth - 10 });
+    expect(screen.getByTestId("day-strip-drag-duration").className).toContain("-translate-x-full");
   });
 
   it("Enter na lacuna faz o mesmo que o clique", () => {

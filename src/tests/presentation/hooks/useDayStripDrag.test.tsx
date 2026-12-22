@@ -9,10 +9,11 @@ const MIN = 60_000;
 const SPAN: TimeRange = { startMs: 540 * MIN, endMs: 1140 * MIN };
 const GAP: TimeRange = { startMs: 600 * MIN, endMs: 720 * MIN };
 
-function pointer(clientX: number) {
+function pointer(clientX: number, clientY = 0) {
   return {
     button: 0,
     clientX,
+    clientY,
     pointerId: 1,
     preventDefault() {},
     currentTarget: { setPointerCapture() {} },
@@ -48,5 +49,20 @@ describe("useDayStripDrag", () => {
     act(() => h.onPointerUp(pointer(125)));
     expect(onCommit).toHaveBeenCalledWith({ startMs: 615 * MIN, endMs: 675 * MIN });
     expect(result.current.draft).toBeNull();
+  });
+
+  it("expõe onde o cursor está junto do trecho, para o rótulo de duração", () => {
+    const { result } = renderDrag();
+    const h = result.current.gapHandlers(GAP);
+    act(() => h.onPointerDown(pointer(80, 10)));
+    expect(result.current.preview).toBeNull();
+    act(() => h.onPointerMove(pointer(125, 14)));
+    expect(result.current.preview).toEqual({
+      range: { startMs: 615 * MIN, endMs: 675 * MIN },
+      clientX: 125,
+      clientY: 14,
+    });
+    act(() => h.onPointerCancel());
+    expect(result.current.preview).toBeNull();
   });
 });
